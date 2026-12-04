@@ -591,8 +591,8 @@
                     </div>
 
                     <div id="sub-usuarios" class="sub-admin-section hidden">
-                        <div class="panel-card"><div class="menu-panel-cabecera"><h2 style="margin:0;color:var(--pos-blue-header)">Usuarios y niveles de acceso</h2><button class="btn-primary" style="padding:10px" onclick="modalUsuario()" disabled title="Pendiente de la etapa de vendedores">+ Crear usuario</button></div>
-                        <p>Administrador principal autenticado por Firebase. Los perfiles importados se conservan sin acceso; la asignación de cuentas y permisos se realizará en la siguiente etapa.</p>
+                        <div class="panel-card"><div class="menu-panel-cabecera"><h2 style="margin:0;color:var(--pos-blue-header)">Usuarios y niveles de acceso</h2><button class="btn-primary" style="padding:10px" onclick="modalUsuario()">+ Crear usuario</button></div>
+                        <p>Administrador principal autenticado por Firebase. Vincule el UID de cada cuenta de Firebase Authentication y asigne sus permisos. Los perfiles sin vincular permanecen inactivos.</p>
                         <div style="overflow:auto"><table id="tbl-usuarios"><thead><tr><th>Usuario</th><th>Nivel</th><th>Módulos habilitados</th><th>Estado</th><th>Acciones</th></tr></thead><tbody></tbody></table></div></div>
                     </div>
                     <!-- SUB-PESTAÑA: RESPALDO Y CONFIG. -->
@@ -767,7 +767,7 @@
         <div class="modal-content acceso-amplio">
             <h3 style="color:var(--pos-blue-header);margin-top:0">Ingreso al Control de Pedidos</h3>
             <p id="aviso-login"></p>
-            <div class="form-group"><label for="login-usuario">Correo del administrador Firebase</label><input id="login-usuario" type="email" autocomplete="username"></div>
+            <div class="form-group"><label for="login-usuario">Correo de Firebase</label><input id="login-usuario" type="email" autocomplete="username"></div>
             <div class="form-group"><label for="input-clave-admin">Contraseña</label><input type="password" id="input-clave-admin" autocomplete="current-password" onkeydown="if(event.key==='Enter')verificarClaveAdmin()"></div>
             <div class="form-group"><label for="nube-respaldo-inicial">Respaldo JSON (solo para inicializar la primera vez)</label><input type="file" id="nube-respaldo-inicial" accept=".json,application/json"><small>Se creará una base de producción aislada de las pruebas.</small></div>
             <button id="nube-ingresar" class="btn-primary" style="padding:10px 20px" onclick="verificarClaveAdmin()">Ingresar</button><p id="nube-estado" role="status"></p>
@@ -875,7 +875,7 @@
         function puedeModulo(m) { return sesionAdministrador || !!(usuarioActual && listaUsuarios().some(u=>u.id===usuarioActual.id && u.activo && u.modulos.includes(m))); }
         function exigirModulo(m) { if(puedeModulo(m)) return true; alert('No tiene permiso para acceder a este módulo.'); return false; }
         async function guardarCandidato(candidato) {
-            if(!sesionAdministrador||guardandoNube||escrituraBloqueada){alert('Guardado no disponible. Si hubo un error, vuelva a ingresar y revise los datos del servidor.');return false;}
+            if((!sesionAdministrador&&!usuarioActual)||guardandoNube||escrituraBloqueada){alert('Guardado no disponible. Si hubo un error, vuelva a ingresar y revise los datos del servidor.');return false;}
             guardandoNube=true;$l('nube-ocupada').classList.remove('hidden');
             try {await window.calidadCloud.guardar(candidato); db=candidato;return true;}
             catch(e){console.error(e);if(e.transaccionIniciada)escrituraBloqueada=true;alert('No se confirmó el guardado en Firestore: '+e.message+(escrituraBloqueada?'\nVuelva a ingresar y verifique el estado antes de repetir la operación.':'\nLos datos no se enviaron.'));return false;}
@@ -1042,10 +1042,10 @@
         }
         function abrirAdministrador() {
             if(sesionAdministrador){mostrarInicioModulos();return;}
-            if(usuarioActual){cerrarSesionLocal();return;}
+            if(usuarioActual){mostrarInicioModulos();return;}
             $l('aplicativo').style.visibility='hidden';
             $l('login-usuario').value='';$l('input-clave-admin').value='';
-            $l('aviso-login').textContent='Entorno aislado de integración. Ingrese con la cuenta de administrador de Firebase.';
+            $l('aviso-login').textContent='Ingrese con su cuenta autorizada de Firebase.';
             $l('modal-clave').classList.remove('hidden');$l('login-usuario').focus();
         }
         function cerrarModalClave(){if(sesionAdministrador||usuarioActual)$l('modal-clave').classList.add('hidden');}
@@ -1057,7 +1057,7 @@
                 const archivo=$l('nube-respaldo-inicial').files[0];$l('input-clave-admin').value='';
                 estadoNube('Autenticando y consultando Firestore…');
                 db=await window.calidadCloud.entrar(correo,clave,archivo,estadoNube);
-                sesionAdministrador=true;escrituraBloqueada=false;versionSesion++;$l('nube-respaldo-inicial').value='';
+                sesionAdministrador=window.calidadCloud.esAdmin();usuarioActual=sesionAdministrador?null:db.usuarios[0];escrituraBloqueada=false;versionSesion++;$l('nube-respaldo-inicial').value='';
                 renderizarTodo();renderizarHistorial();limpiarFormularioProducto();limpiarFormularioCliente();
                 cerrarModalClave();$l('aplicativo').style.visibility='';mostrarInicioModulos();estadoNube('');
             }catch(e){sesionAdministrador=false;usuarioActual=null;vaciarDbNube();try{await window.calidadCloud?.salir();}catch(_){} estadoNube('Error: '+e.message);alert('No se pudo iniciar sesión: '+e.message);}
@@ -1506,6 +1506,7 @@
             if (!cliente) { alert("El cliente del pedido ya no está disponible. Cancele y seleccione nuevamente."); return; }
             
             const itemsProcesados = obtenerItemsCheckout();
+            if(!sesionAdministrador && itemsProcesados.length>4)return alert("Máximo 4 productos distintos por pedido de usuario. Consulte al administrador.");
             const totalCentavos = totalCheckoutCentavos(itemsProcesados);
             const total = totalCentavos / 100;
             const formaPago = document.getElementById("chk-forma-pago").value;
@@ -2000,8 +2001,8 @@
                     <td>${escLocal(c.telefono)}</td>
                     <td>${escLocal(c.direccion)}</td>
                     <td style="text-align: right;">
-                        <button class="btn-secondary" style="padding: 4px 8px; font-size:0.8rem;" onclick="editarCliente('${c.id}')">✏️</button>
-                        ${c.id !== "1" ? `<button class="btn-danger" style="padding: 4px 8px; font-size:0.8rem;" onclick="eliminarCliente('${c.id}')">🗑️</button>` : ''}
+                        <button class="btn-secondary ${sesionAdministrador?'':'hidden'}" style="padding: 4px 8px; font-size:0.8rem;" onclick="editarCliente('${c.id}')">✏️</button>
+                        ${sesionAdministrador && c.id !== "1" ? `<button class="btn-danger" style="padding: 4px 8px; font-size:0.8rem;" onclick="eliminarCliente('${c.id}')">🗑️</button>` : ''}
                     </td>
                 </tr>
             `).join('');
@@ -2010,12 +2011,14 @@
         async function guardarCliente() {
             if (!puedeModulo("clientes")) return;
             const id = document.getElementById("cli-id").value;
+            if(id&&!sesionAdministrador)return alert("Solo el administrador edita clientes.");
             const ced = document.getElementById("cli-cedula").value;
             const nom = document.getElementById("cli-nombre").value;
             const dir = document.getElementById("cli-direccion").value;
             const tel = document.getElementById("cli-telefono").value;
 
             if(!nom || !ced) { alert("Cédula y Nombre son obligatorios."); return; }
+            if(!sesionAdministrador && db.clientes.some(c=>nombreNormal(c.cedula)===nombreNormal(ced)))return alert("Ya existe un cliente con esa cédula/RUC.");
 
             if(id&&!db.clientes.some(c=>c.id===id))return alert('El cliente ya no existe.');
             const clientes=id?db.clientes.map(c=>c.id===id?{...c,cedula:ced,nombre:nom,direccion:dir,telefono:tel}:c):[...db.clientes,{id:idNubeNumerico(db.clientes),cedula:ced,nombre:nom,direccion:dir,telefono:tel}];
@@ -2024,7 +2027,7 @@
         }
 
         function editarCliente(id) {
-            if (!puedeModulo("clientes")) return;
+            if (!sesionAdministrador) return;
             const c = db.clientes.find(x => x.id === id);
             document.getElementById("cli-id").value = c.id;
             document.getElementById("cli-cedula").value = c.cedula;
@@ -2034,7 +2037,7 @@
         }
 
         async function eliminarCliente(id) {
-            if (!puedeModulo("clientes")) return;
+            if (!sesionAdministrador) return;
             if (id === pedidoClienteActivo) { alert("Cancele o finalice el pedido activo antes de eliminar este cliente."); return; }
             if(confirm("¿Eliminar cliente?")) {
                 if(!await guardarCandidato({...db,clientes:db.clientes.filter(c=>c.id!==id)}))return;
@@ -2059,11 +2062,29 @@
         function renderUsuarios(){
             if(!sesionAdministrador)return;
             const t=document.querySelector('#tbl-usuarios tbody');t.replaceChildren();
-            for(const datos of [['admin','Administrador principal','Todos los módulos','Activo en Firebase','Gestionar en Firebase'],...listaUsuarios().map(u=>[u.usuario,nombresNivel[u.nivel]||u.nivel,(u.modulos||[]).map(m=>MODULOS_LOCAL[m]).filter(Boolean).join(', '),'Pendiente de asignación','Próxima etapa'])]){
-                const tr=t.insertRow();for(const valor of datos)tr.insertCell().textContent=valor;
+            const a=t.insertRow();for(const v of ['admin','Administrador principal','Todos','Activo','Firebase'])a.insertCell().textContent=v;
+            for(const u of listaUsuarios()){
+                const tr=t.insertRow();for(const v of [u.usuario,nombresNivel[u.nivel]||u.nivel,u.modulos.join(', '),u.activo?'Activo':'Inactivo'])tr.insertCell().textContent=v;
+                const b=document.createElement('button');b.textContent='Editar / vincular';b.className='btn-secondary';b.onclick=()=>modalUsuario(u.id);tr.insertCell().append(b);
             }
         }
-        function modalUsuario(){alert('La gestión de cuentas Firebase y permisos se habilitará en la siguiente etapa.');}
+        let perfilEditando=null;
+        function modalUsuario(id=null){
+            if(!sesionAdministrador)return;perfilEditando=id;
+            const u=listaUsuarios().find(x=>x.id===id)||{};
+            abrirGestion('Usuario Firebase',`<p>Cree primero la cuenta en Firebase Authentication y copie su UID. No introduzca contraseñas aquí.</p><label>Nombre</label><input id="u-nombre" value="${escLocal(u.usuario||'')}"><label>UID Firebase</label><input id="u-uid" value="${escLocal(u.uid||'')}"><label><input type="checkbox" id="u-activo" ${u.activo?'checked':''}> Activo</label><label><input type="checkbox" id="u-pedidos" ${u.modulos?.includes('pedidos')?'checked':''}> Pedidos</label><label><input type="checkbox" id="u-clientes" ${u.modulos?.includes('clientes')?'checked':''}> Clientes</label>${botonesGestion('guardarPerfilFirebase()')}`);
+        }
+        async function guardarPerfilFirebase(){
+            if(!sesionAdministrador)return;
+            const usuario=$l('u-nombre').value.trim(),uid=$l('u-uid').value.trim(),activo=$l('u-activo').checked;
+            const modulos=['pedidos','clientes'].filter(m=>$l('u-'+m).checked);
+            if(!usuario||!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||uid===window.calidadCloud.adminUid||activo&&!modulos.length)return alert('Revise nombre, UID y permisos.');
+            if(listaUsuarios().some(u=>u.id!==perfilEditando&&u.uid===uid))return alert('UID ya vinculado.');
+            const id=perfilEditando||idNubeNumerico(listaUsuarios());
+            const u={id,usuario,uid,activo,modulos,nivel:'personalizado',pendienteAsignacion:false};
+            const usuarios=perfilEditando?listaUsuarios().map(x=>x.id===id?u:x):[...listaUsuarios(),u];
+            if(await guardarCandidato({...db,usuarios})){cerrarGestion();renderUsuarios();}
+        }
         function cambiarClave(){alert('Gestione la contraseña en Firebase Authentication.');}
         function limpiarBaseDatosCompletamente(){alert('El borrado total está deshabilitado en producción.');}
         function generarBackup(){
@@ -2116,6 +2137,8 @@ function preparar(parsed){
  exigir(d.config===undefined||objeto(d.config),'Configuración inválida');
  const usuarios=completo?parsed.usuarios:(d.usuarios||[]);validarRegistros(usuarios,'usuarios');
  const perfiles=usuarios.map(u=>{
+  if(Object.hasOwn(u,'uid')){exigir(typeof u.usuario==='string'&&u.usuario.trim()&&/^[A-Za-z0-9_-]{1,128}$/.test(u.uid)&&u.uid!==ADMIN&&typeof u.activo==='boolean'&&Array.isArray(u.modulos)&&u.modulos.every(m=>['pedidos','clientes'].includes(m))&&(!u.activo||u.modulos.length>0),'Perfil vinculado inválido');return {id:u.id,usuario:u.usuario,uid:u.uid,activo:u.activo,modulos:u.modulos,nivel:'personalizado',pendienteAsignacion:false};}
+
   if(u.pendienteAsignacion===true && typeof u.usuario==='string' && Array.isArray(u.modulos) && u.activo===false && u.modulos.every(m=>MODULOS.includes(m))) return {id:u.id,usuario:u.usuario,nivel:NIVELES.includes(u.nivel)?u.nivel:'personalizado',activo:false,modulos:u.modulos,pendienteAsignacion:true};
   // Formato anterior: conservar identidad, nunca contraseña ni permisos supuestos.
   if(typeof u.nombre==='string'&&u.nombre.trim()&&Object.hasOwn(u,'clave')&&!Object.hasOwn(u,'usuario')&&!Object.hasOwn(u,'activo')&&!Object.hasOwn(u,'nivel')&&!Object.hasOwn(u,'modulos')){
@@ -2124,6 +2147,7 @@ function preparar(parsed){
   }
   exigir(typeof u.usuario==='string'&&u.usuario.trim()&&typeof u.activo==='boolean'&&NIVELES.includes(u.nivel)&&Array.isArray(u.modulos)&&u.modulos.length&&u.modulos.every(m=>MODULOS.includes(m)),'Perfil de usuario inválido: '+u.id);return {id:u.id,usuario:u.usuario,nivel:u.nivel,activo:false,modulos:u.modulos,pendienteAsignacion:true};
  });
+ exigir(new Set(perfiles.filter(u=>u.uid).map(u=>u.uid)).size===perfiles.filter(u=>u.uid).length,"UID duplicado");
  const cats=[...new Set([...(d.categoriasGestionadas===true&&Array.isArray(d.categorias)?[]:['Panadería','Pastelería','Otros']),...(d.categorias||[]),...d.productos.map(p=>p.categoria)])].filter(c=>typeof c==='string'&&c.trim()&&c!=='Todas');
  const configuracion=Object.fromEntries(['storeName','storeLogo','config','categorias','categoriasGestionadas'].filter(k=>Object.hasOwn(d,k)).map(k=>[k,d[k]]));
  const documentos=[];const agregar=(coleccion,id,dato,orden)=>{revisarValor(dato);const contenido={orden,dato};exigir(bytes(contenido)<=MAX_DOC_BYTES,'Documento demasiado grande: '+coleccion+'/'+id);documentos.push({coleccion,id:idDoc(id),contenido});};
@@ -2206,6 +2230,12 @@ async function persistir(ds,esperada){
    const s=await t.get(raiz);
    exigir(esperada===null?!s.exists():s.exists()&&s.data().tipo==='produccion_v1'&&s.data().revision===esperada,'Datos modificados por otra sesión. Vuelva a ingresar.');
    for(const d of cambios){const ref=f.doc(f.collection(raiz,d.coleccion),d.id);if(d.tipo==='delete')t.delete(ref);else t.set(ref,d.contenido);}
+   const prev=(documentosActuales||[]).filter(d=>d.coleccion==='perfiles'&&d.contenido.dato.uid);
+   const next=ds.filter(d=>d.coleccion==='perfiles'&&d.contenido.dato.uid);
+   if(cambios.some(d=>d.coleccion==='perfiles')){
+    for(const d of prev)if(!next.some(n=>n.contenido.dato.uid===d.contenido.dato.uid))t.delete(f.doc(raiz,'accesos',d.contenido.dato.uid));
+    for(const d of next)if(!prev.some(p=>p.id===d.id&&p.contenido.dato.uid===d.contenido.dato.uid))t.set(f.doc(raiz,'accesos',d.contenido.dato.uid),{perfil:d.id});
+   }
    t.set(raiz,{tipo:'produccion_v1',revision:siguiente,documentos:ds.length});
   });
  }catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
@@ -2213,7 +2243,7 @@ async function persistir(ds,esperada){
 }
 async function entrar(correo,clave,archivo,estado){
  const {b,auth,f,raiz}=await iniciar();await b.signOut(auth);revision=null;documentosActuales=null;
- const cred=await b.signInWithEmailAndPassword(auth,correo,clave);exigir(cred.user.uid===ADMIN,'Solo se permite al administrador principal.');
+ const cred=await b.signInWithEmailAndPassword(auth,correo,clave);if(cred.user.uid!==ADMIN)return leerEmpleado(cred.user.uid);
  estado('Leyendo datos del servidor…');let d=await leerServidor();
  if(d){if(archivo)estado('El respaldo seleccionado no reemplazó los datos existentes.');return d;}
  exigir(archivo,'No existe una copia de producción. Seleccione el respaldo JSON en esta pantalla e ingrese nuevamente.');
@@ -2227,9 +2257,36 @@ async function entrar(correo,clave,archivo,estado){
  estado('Creando base de producción…');await persistir(ds,null);
  estado('Verificando copia desde el servidor…');const cargada=await leerServidor();exigir(cargada&&canon(cargada)===canon(d),'No se pudo comprobar que la copia sea idéntica.');return cargada;
 }
-async function guardar(d){exigir(revision!==null&&documentosActuales!==null,'No existe una sesión de datos válida');await persistir(empaquetar(d),revision);}
-async function salir(){revision=null;documentosActuales=null;if(servicios)await servicios.b.signOut(servicios.auth);}
-window.calidadCloud={entrar,guardar,salir,leerRespaldo};
+let baseEmpleado=null, metaEmpleado=null;
+async function leerEmpleado(uid){
+ const {f,raiz}=servicios;
+ const acceso=await f.getDocFromServer(f.doc(raiz,'accesos',uid));exigir(acceso.exists(),'Cuenta sin asignar.');
+ const perfil=await f.getDocFromServer(f.doc(raiz,'perfiles',acceso.data().perfil));
+ const u=perfil.data()?.dato;exigir(u?.activo&&u.uid===uid&&u.modulos.length,'Cuenta inactiva o sin permisos.');
+ const m=await f.getDocFromServer(raiz);exigir(m.exists()&&m.data().tipo==='produccion_v1','Producción no disponible');
+ const cols=['productos','clientes','categorias','configuracion'];
+ const ss=await Promise.all(cols.map(async k=>({k,s:await f.getDocsFromServer(f.collection(raiz,k))})));
+ const last=await f.getDocFromServer(raiz);exigir(last.data().revision===m.data().revision,'Datos cambiaron; vuelva a ingresar.');
+ const ds=ss.flatMap(({k,s})=>s.docs.map(x=>({coleccion:k,id:x.id,contenido:x.data()})));
+ ds.push({coleccion:'perfiles',id:perfil.id,contenido:perfil.data()});
+ baseEmpleado=reconstruir(ds);metaEmpleado=m.data();revision=metaEmpleado.revision;return structuredClone(baseEmpleado);
+}
+async function guardarEmpleado(d){
+ const {f,fs,raiz,auth}=servicios;const u=baseEmpleado?.usuarios[0];exigir(u&&u.uid===auth.currentUser?.uid,'Sesión inválida');
+ const a=baseEmpleado;const ks=Object.keys(d);exigir(ks.length===Object.keys(a).length,'Estructura modificada');
+ const dif=ks.filter(k=>canon(a[k])!==canon(d[k]));exigir(dif.length===1&&['clientes','pedidos'].includes(dif[0]),'Operación no autorizada');
+ const k=dif[0];exigir(u.modulos.includes(k),'Módulo no autorizado');exigir(d[k].length===a[k].length+1&&canon(d[k].slice(0,-1))===canon(a[k]),'Solo se permite crear registros');
+ const dato=d[k].at(-1);const id=idDoc(dato.id);const ref=f.doc(raiz,k,id);
+ try{await f.runTransaction(fs,async t=>{
+ const m=await t.get(raiz);exigir(m.data().revision===revision,'Datos modificados por otra sesión. Vuelva a ingresar.');
+ t.set(ref,{orden:m.data().documentos,dato});
+ t.set(raiz,{tipo:'produccion_v1',revision:revision+1,documentos:m.data().documentos+1,ultimaColeccion:k,ultimoId:id});
+ });}catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
+ revision++;baseEmpleado=structuredClone(d);
+}
+async function guardar(d){if(servicios?.auth.currentUser?.uid!==ADMIN)return guardarEmpleado(d);exigir(revision!==null&&documentosActuales!==null,'No existe una sesión de datos válida');await persistir(empaquetar(d),revision);}
+async function salir(){revision=null;documentosActuales=null;baseEmpleado=null;metaEmpleado=null;if(servicios)await servicios.b.signOut(servicios.auth);}
+window.calidadCloud={entrar,guardar,salir,leerRespaldo,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
 })();
 
 </script>
