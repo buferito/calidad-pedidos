@@ -412,7 +412,18 @@
             @media (max-width:1050px) { .vista-pedidos .admin-layout { grid-template-columns:minmax(0,1fr); } .vista-pedidos .pos-left { grid-column:1; grid-row:2; } .vista-pedidos .pos-cart-area { max-height: none; } }
             @media (max-width:650px) { .page.vista-pedidos { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); } .vista-pedidos .menu-lateral { padding:8px; } .vista-pedidos .menu-marca { padding-bottom:8px; } .vista-pedidos .menu-lateral nav { grid-template-columns:repeat(2,minmax(0,1fr)); } .vista-pedidos .menu-logo { display:none; } .vista-pedidos .admin-layout { padding:10px; } }
         }
-    </style>
+    
+        /* Presentación exclusiva del formulario de usuarios Firebase. */
+        #gestion-cuerpo .usuario-firebase-form { display:flex; flex-direction:column; gap:14px; text-align:left; }
+        #gestion-cuerpo .usuario-firebase-form .usuario-campo { display:flex; flex-direction:column; gap:6px; }
+        #gestion-cuerpo .usuario-firebase-form .usuario-campo label { font-weight:600; color:var(--pos-blue-header); }
+        #gestion-cuerpo .usuario-firebase-form .usuario-campo input { box-sizing:border-box; width:100%; min-width:0; padding:10px 12px; border:1px solid #aebdcc; border-radius:6px; font:inherit; background:var(--surface); }
+        #gestion-cuerpo .usuario-firebase-form .usuario-opcion { display:flex; align-items:flex-start; gap:9px; line-height:1.4; cursor:pointer; }
+        #gestion-cuerpo .usuario-firebase-form .usuario-opcion input { flex:0 0 auto; width:17px; height:17px; margin:2px 0 0; }
+        #gestion-cuerpo .usuario-firebase-form .usuario-seccion { display:flex; flex-direction:column; gap:12px; border-top:1px solid #d6dde8; padding-top:12px; }
+        #gestion-cuerpo .usuario-firebase-form .usuario-seccion strong { color:var(--pos-blue-header); }
+        #gestion-cuerpo .usuario-firebase-form p { margin:0; line-height:1.4; }
+</style>
 </head>
 <body>
 
@@ -2072,7 +2083,15 @@
         function modalUsuario(id=null){
             if(!sesionAdministrador||guardandoNube||creandoCuenta)return;perfilEditando=id;
             const u=listaUsuarios().find(x=>x.id===id)||{};
-            abrirGestion('Usuario Firebase',`<label>Nombre</label><input id="u-nombre" value="${escLocal(u.usuario||'')}">${u.uid?`<p>Cuenta vinculada. Puede editar sus permisos y estado.</p><input type="hidden" id="u-uid" value="${escLocal(u.uid)}">`:`<label>Correo electrónico</label><input id="u-correo" type="email" autocomplete="off"><label>Contraseña (mínimo 6 caracteres)</label><input id="u-clave" type="password" autocomplete="new-password"><label><input type="checkbox" id="u-existente"> Vincular cuenta ya creada (si conoce su correo y contraseña)</label><input type="hidden" id="u-uid" value="">`}<label><input type="checkbox" id="u-activo" ${u.activo||!u.uid?'checked':''}> Activo</label><label><input type="checkbox" id="u-pedidos" ${u.modulos?.includes('pedidos')||!u.uid?'checked':''}> Pedidos</label><label><input type="checkbox" id="u-clientes" ${u.modulos?.includes('clientes')||!u.uid?'checked':''}> Clientes</label>${botonesGestion('guardarPerfilFirebase()')}`);
+            abrirGestion('Usuario Firebase',`<div class="usuario-firebase-form">
+                <div class="usuario-campo"><label for="u-nombre">Nombre</label><input id="u-nombre" value="${escLocal(u.usuario||'')}"></div>
+                ${u.uid?`<p>Cuenta vinculada. Puede editar sus permisos y estado.</p><input type="hidden" id="u-uid" value="${escLocal(u.uid)}">`:`<div class="usuario-campo"><label for="u-correo">Correo electrónico</label><input id="u-correo" type="email" autocomplete="off"></div>
+                <div class="usuario-campo"><label for="u-clave">Contraseña (mínimo 6 caracteres)</label><input id="u-clave" type="password" autocomplete="new-password"></div>
+                <label class="usuario-opcion"><input type="checkbox" id="u-existente"><span>Vincular cuenta ya creada (si conoce su correo y contraseña)</span></label><input type="hidden" id="u-uid" value="">`}
+                <div class="usuario-seccion"><strong>Estado</strong><label class="usuario-opcion"><input type="checkbox" id="u-activo" ${u.activo||!u.uid?'checked':''}> Activo</label></div>
+                <div class="usuario-seccion"><strong>Módulos habilitados</strong><label class="usuario-opcion"><input type="checkbox" id="u-pedidos" ${u.modulos?.includes('pedidos')||!u.uid?'checked':''}> Pedidos</label>
+                <label class="usuario-opcion"><input type="checkbox" id="u-clientes" ${u.modulos?.includes('clientes')||!u.uid?'checked':''}> Clientes</label></div>
+                </div>${botonesGestion('guardarPerfilFirebase()')}`);
         }
         async function guardarPerfilFirebase(){
             if(!sesionAdministrador||guardandoNube||creandoCuenta||escrituraBloqueada||!window.calidadCloud.esAdmin())return;
