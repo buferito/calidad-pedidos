@@ -566,6 +566,11 @@
                                 <div class="kpi-card"><div class="kpi-label">Unidades vendidas</div><div id="kpi-unidades-vendidas" class="kpi-value" style="color: var(--success);">0</div></div>
                                 <div class="kpi-card"><div class="kpi-label">Cant. Pedidos</div><div id="kpi-pedidos-count" class="kpi-value" style="color: var(--warning);">0</div></div>
                             </div>
+                            <section style="border:1px solid var(--border);padding:15px;border-radius:8px;margin-bottom:20px;" aria-labelledby="dashboard-grafico-titulo">
+                                <h3 id="dashboard-grafico-titulo" style="color:var(--pos-blue-header);margin:0 0 8px;">Gráfico de productos vendidos</h3>
+                                <p style="font-size:.9rem;color:var(--text-muted);margin:0 0 16px;">Comparación por unidades registradas en los pedidos. Cada barra muestra la cantidad y su importe total.</p>
+                                <div id="dashboard-grafico"></div>
+                            </section>
                             <h3 style="color:var(--pos-blue-header);margin-top:0;">Productos vendidos por categoría</h3>
                             <p style="font-size:.9rem;color:var(--text-muted);">Todos los pedidos registrados, incluidos los que tienen abonos. Los importes corresponden al valor de los productos, no al dinero cobrado.</p>
                             <div id="dashboard-categorias" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;"></div>
@@ -1754,6 +1759,21 @@
             document.getElementById('kpi-pedidos-count').textContent = db.pedidos.length;
             const cont = document.getElementById('dashboard-categorias');
             const ordenadas = [...categorias].sort((a,b) => b[1].centavos-a[1].centavos || a[0].localeCompare(b[0],'es'));
+            // Gráfico de solo lectura: reutiliza los mismos datos históricos del Dashboard.
+            const filasGrafico = ordenadas.flatMap(([categoria, grupo]) =>
+                [...grupo.productos.values()].map(p => ({...p, categoria}))
+            ).sort((a,b) => b.unidades-a.unidades || a.nombre.localeCompare(b.nombre,'es') || a.categoria.localeCompare(b.categoria,'es'));
+            const maxUnidades = filasGrafico.reduce((max,p) => Math.max(max,p.unidades), 1);
+            document.getElementById('dashboard-grafico').innerHTML = filasGrafico.length ? filasGrafico.map(p => `
+                <div style="margin-bottom:14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:5px;">
+                        <span style="font-weight:600;overflow-wrap:anywhere;min-width:0;">${escLocal(p.nombre)} <small style="color:var(--text-muted);font-weight:normal;">· ${escLocal(p.categoria)}</small></span>
+                        <strong style="color:var(--pos-blue-header);">${p.unidades} und · ${dinero(p.centavos)}</strong>
+                    </div>
+                    <div style="background:#e8eef5;border-radius:5px;height:20px;overflow:hidden;" role="img" aria-label="${escLocal(p.nombre)}: ${p.unidades} unidades">
+                        <div style="background:var(--pos-blue-header);height:100%;border-radius:5px;width:${Math.max(0,Math.min(100,p.unidades/maxUnidades*100))}%;"></div>
+                    </div>
+                </div>`).join('') : '<p style="color:var(--text-muted);">No hay productos vendidos para graficar.</p>';
             cont.innerHTML = ordenadas.length ? ordenadas.map(([categoria, grupo]) => {
                 const productos = [...grupo.productos.values()].sort((a,b) => b.unidades-a.unidades || a.nombre.localeCompare(b.nombre,'es'));
                 return `<section style="border:1px solid var(--border);padding:15px;border-radius:8px;min-width:0;">
