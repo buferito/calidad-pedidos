@@ -456,6 +456,7 @@
                     <button data-modulo="productos" onclick="cambiarPestana('productos')">📦 Productos</button>
                     <button class="solo-administrador hidden" onclick="abrirModuloAdmin('historial')">📜 Historial de pedidos</button>
                     <button class="solo-administrador hidden" onclick="abrirModuloAdmin('estado-pedidos')">📦 Estado de pedidos</button>
+                    <button class="solo-administrador hidden" onclick="abrirModuloAdmin('cierre-caja')">💳 Cierre de caja</button>
                     <button data-modulo="dashboard" onclick="abrirModuloAdmin('dashboard')">📊 Dashboard</button>
                     <button class="solo-administrador hidden" onclick="abrirModuloAdmin('usuarios')">👤 Usuarios y permisos</button>
                     <button class="solo-administrador hidden" onclick="abrirModuloAdmin('respaldo')">⚙️ Respaldo y configuración</button>
@@ -552,11 +553,12 @@
                 <!-- PESTAÑA: ADMINISTRADOR (Agrupa Dashboard, Historial y Respaldo/Clave) -->
                 <div id="tab-administrador" class="tab-section hidden">
                     <!-- Menú Interno Administrador -->
-                    <div class="pos-top-bar" style="justify-content: flex-start; gap: 10px; background: #e1e8f0;">
+                    <div class="pos-top-bar" style="justify-content: flex-start; gap: 10px; background: #e1e8f0; flex-wrap:wrap;">
                         <button data-modulo="dashboard" id="btn-sub-dashboard" class="btn-primary" onclick="mostrarSubAdmin('dashboard')" style="padding: 8px 15px; border: 1px solid var(--border);">📊 Dashboard</button>
                         <button id="btn-sub-historial" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('historial')" style="padding: 8px 15px; border: 1px solid var(--border);">📜 Historial de pedidos</button>
                         <button id="btn-sub-respaldo" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('respaldo')" style="padding: 8px 15px; border: 1px solid var(--border);">⚙️ Respaldo y Config.</button>
                         <button id="btn-sub-estado-pedidos" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('estado-pedidos')" style="padding:8px 15px;border:1px solid var(--border)">📦 Estado de pedidos</button>
+                        <button id="btn-sub-cierre-caja" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('cierre-caja')" style="padding:8px 15px;border:1px solid var(--border)">💳 Cierre de caja</button>
                         <button id="btn-sub-usuarios" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('usuarios')" style="padding:8px 15px;border:1px solid var(--border)">👤 Usuarios y permisos</button>
                     </div>
 
@@ -594,6 +596,38 @@
                             </div>
                             <p style="color:var(--text-muted);font-size:.9rem;">La fecha y hora son informativas. El pedido permanece pendiente hasta confirmar su despacho, incluso si ya pasó la hora de entrega. Los pedidos sin estado registrado aparecen como pendientes.</p>
                             <div style="overflow-x:auto;"><table id="tbl-estado-pedidos" style="min-width:760px;"><thead><tr style="background:var(--pos-blue-header);color:white;text-align:left;"><th style="padding:8px">N° Pedido</th><th>Cliente</th><th>Productos</th><th>Sucursal</th><th>Entrega prevista</th><th>Estado</th><th>Acción</th></tr></thead><tbody></tbody></table></div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-PESTAÑA: CIERRE ELECTRÓNICO DE CAJA -->
+                    <div id="sub-cierre-caja" class="sub-admin-section hidden" style="overflow:auto;flex:1;">
+                        <div class="panel-card">
+                            <h2 style="color:var(--pos-blue-header);margin-top:0">Cierre de caja electrónico</h2>
+                            <div class="form-row" style="align-items:end;margin-bottom:16px">
+                                <div class="form-group" style="margin:0"><label for="caja-fecha">Fecha de registro (Ecuador)</label><input id="caja-fecha" type="date" onchange="renderCierreCaja()"></div>
+                                <div class="form-group" style="margin:0"><label for="caja-periodo">Período</label><select id="caja-periodo" onchange="renderCierreCaja()"><option value="dia">Día seleccionado</option><option value="todos">Todos los pedidos</option></select></div>
+                                <button class="btn-secondary" style="padding:11px" onclick="actualizarCierreCaja()">Actualizar desde Firestore</button>
+                            </div>
+                            <p id="caja-aviso" role="status" style="color:var(--text-muted)"></p>
+                            <p>Solo valores electrónicos registrados. No se requiere arqueo de efectivo. Los abonos se incluyen una sola vez en el medio de pago correspondiente.</p>
+                            <div class="kpi-grid">
+                                <div class="kpi-card"><div>Total vendido (período)</div><div id="caja-ventas" class="kpi-value">—</div></div>
+                                <div class="kpi-card"><div>Transferencias cobradas</div><div id="caja-transfer" class="kpi-value" style="color:var(--success)">—</div></div>
+                                <div class="kpi-card"><div>De una cobrado</div><div id="caja-deuna" class="kpi-value" style="color:var(--success)">—</div></div>
+                                <div class="kpi-card"><div>Total electrónico cobrado</div><div id="caja-electronico" class="kpi-value" style="color:var(--success)">—</div></div>
+                                <div class="kpi-card"><div>Saldo por cobrar (período)</div><div id="caja-saldo" class="kpi-value" style="color:var(--warning)">—</div></div>
+                                <div class="kpi-card"><div>Saldo por cobrar acumulado (todos los pedidos)</div><div id="caja-acumulado" class="kpi-value" style="color:var(--warning)">—</div></div>
+                            </div>
+                            <h3>Resumen por forma de pago</h3>
+                            <div style="overflow-x:auto"><table id="tbl-caja-resumen" style="min-width:450px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Medio</th><th>Pedidos</th><th>Vendido</th><th>Cobrado</th><th>Por cobrar</th></tr></thead><tbody></tbody></table></div>
+                            <h3>Desglose por usuario (período seleccionado)</h3>
+                            <p style="font-size:.9rem;color:var(--text-muted)">Pedidos receptados por cada usuario, incluidos los del administrador. Los importes corresponden al cierre general; no se requieren cierres individuales.</p>
+                            <div style="overflow-x:auto"><table id="tbl-caja-usuarios" style="min-width:880px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Usuario</th><th>Pedidos</th><th>Vendido</th><th>Transferencias cobradas</th><th>De una cobrado</th><th>Total electrónico</th><th>Por cobrar</th><th>Otros cobros</th><th>Por revisar (pedidos)</th></tr></thead><tbody></tbody></table></div>
+                            <h3>Detalle del período</h3>
+                            <div style="overflow-x:auto"><table id="tbl-caja-detalle" style="min-width:650px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Pedido</th><th>Cliente</th><th>Fecha registro</th><th>Medio</th><th>Total</th><th>Cobrado</th><th>Saldo</th></tr></thead><tbody></tbody></table></div>
+                            <h3>Saldos pendientes de todos los pedidos</h3>
+                            <div style="overflow-x:auto"><table id="tbl-caja-saldos" style="min-width:460px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Pedido</th><th>Cliente</th><th>Sucursal</th><th>Saldo</th></tr></thead><tbody></tbody></table></div>
+                            <p style="font-size:.85rem;color:var(--text-muted)">Resumen consultivo de los registros actuales; no bloquea pedidos ni registra nuevos cobros. No verifica depósitos con el banco. La fecha de entrega y el estado de despacho no afectan estos importes.</p>
                         </div>
                     </div>
 
@@ -915,7 +949,7 @@
             finally{guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
         }
 
-        function moduloAdminValido(sub){return sub==='dashboard'?puedeModulo('dashboard'):sesionAdministrador&&['historial','respaldo','usuarios','estado-pedidos'].includes(sub);}
+        function moduloAdminValido(sub){return sub==='dashboard'?puedeModulo('dashboard'):sesionAdministrador&&['historial','respaldo','usuarios','estado-pedidos','cierre-caja'].includes(sub);}
         let carrito = [];
         let idPedidoReciente = null;
         let categoriaActiva = "Todas"; 
@@ -1122,7 +1156,7 @@
             $l("prod-imagen").value=""; imagenProductoQuitada=false; versionFormularioProducto++;
             if(urlVistaProducto){URL.revokeObjectURL(urlVistaProducto);urlVistaProducto="";}
             mostrarImagenProducto($l("prod-imagen-preview"), ""); $l("prod-imagen-quitar").classList.add("hidden");
-            $l('aplicativo').style.visibility='hidden';vaciarDbNube();renderizarTodo();renderizarHistorial();renderEstadoPedidos();$l('estado-filtro').value='Pendiente';$l('estado-buscar').value='';
+            $l('aplicativo').style.visibility='hidden';vaciarDbNube();renderizarTodo();renderizarHistorial();renderEstadoPedidos();$l('estado-filtro').value='Pendiente';$l('estado-buscar').value='';limpiarCierreCaja();cajaLectura='';$l('caja-fecha').value='';$l('caja-periodo').value='dia';
             try{await window.calidadCloud.salir();}catch(e){console.error(e);estadoNube('Error al cerrar sesión. Recargue la página.');}
             abrirAdministrador();
         }
@@ -1136,8 +1170,8 @@
             if(!moduloAdminValido(sub))return;
             document.querySelectorAll('.sub-admin-section').forEach(sec=>sec.classList.add('hidden'));
             $l('sub-'+sub).classList.remove('hidden');
-            for(const k of ['dashboard','historial','respaldo','usuarios','estado-pedidos']){$l('btn-sub-'+k).classList.toggle('btn-primary',k===sub);$l('btn-sub-'+k).classList.toggle('btn-secondary',k!==sub);}
-            actualizarMenuPorRol();if(sub==='dashboard')calcularDashboard();if(sub==='historial')renderizarHistorial();if(sub==='usuarios')renderUsuarios();if(sub==='estado-pedidos')renderEstadoPedidos();
+            for(const k of ['dashboard','historial','respaldo','usuarios','estado-pedidos','cierre-caja']){$l('btn-sub-'+k).classList.toggle('btn-primary',k===sub);$l('btn-sub-'+k).classList.toggle('btn-secondary',k!==sub);}
+            actualizarMenuPorRol();if(sub==='dashboard')calcularDashboard();if(sub==='historial')renderizarHistorial();if(sub==='usuarios')renderUsuarios();if(sub==='estado-pedidos')renderEstadoPedidos();if(sub==='cierre-caja'){if(!$l('caja-fecha').value)$l('caja-fecha').value=fechaCaja(new Date());renderCierreCaja();actualizarCierreCaja();}
         }
         function limpiarBusquedaPedido(){$l('pedido-buscar-cliente').value='';$l('pedido-resultados').innerHTML='';}
         function puedeCrearClienteDesdePedido(){
@@ -1862,6 +1896,93 @@
             try {db=await window.calidadCloud.actualizarDespachos();renderizarTodo();renderizarHistorial();renderEstadoPedidos();}
             catch(e){console.error(e);alert('No se pudo actualizar: '+e.message);}
             finally{guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
+        }
+
+        // ======= CIERRE ELECTRÓNICO DE CAJA (consulta administrativa) =======
+        function fechaCaja(valor) {
+            if (!valor) return '';
+            const d = new Date(valor);
+            if (!Number.isFinite(d.getTime())) return '';
+            const partes = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+            const p = Object.fromEntries(partes.map(x=>[x.type,x.value]));
+            return `${p.year}-${p.month}-${p.day}`;
+        }
+        function datosPagoCaja(p) {
+            const cent = n => typeof n==='number' && Number.isFinite(n) && n>=0 && Number.isSafeInteger(Math.round(n*100)) ? Math.round(n*100) : null;
+            const total=cent(p.total);
+            let medio=p.formaPago || p.estadoPago;
+            medio=medio==='Transferencia bancaria'||medio==='Transferencia'?'Transferencia':medio==='Pagos de una'||medio==='De una'?'De una':'Otro / no identificado';
+            let cobrado=cent(p.montoPagado), saldo=cent(p.saldoPendiente);
+            if (total===null) return {medio,total,cobrado:null,saldo:null,valido:false};
+            if (cobrado===null && !Object.hasOwn(p,'montoPagado')) {
+                if (saldo!==null) cobrado=total-saldo;
+                else if(p.estadoPago==='Abono') cobrado=cent(p.abono);
+                else if(['Pagado','Transferencia bancaria','Transferencia','Pagos de una','De una','Efectivo'].includes(p.estadoPago)) cobrado=total;
+            }
+            if (saldo===null && !Object.hasOwn(p,'saldoPendiente') && cobrado!==null) saldo=total-cobrado;
+            const valido=cobrado!==null&&saldo!==null&&cobrado>=0&&saldo>=0&&cobrado+saldo===total;
+            return {medio,total,cobrado:valido?cobrado:null,saldo:valido?saldo:null,valido};
+        }
+        function calcularCierreCaja(pedidos,fecha,todos=false) {
+            const filas=pedidos.map(p=>({p,fecha:fechaCaja(p.fechaRegistro)||(/^\d{4}-\d{2}-\d{2}$/.test(p.fechaPedido||'')?p.fechaPedido:''),...datosPagoCaja(p)}));
+            const periodo=filas.filter(f=>todos||f.fecha===fecha);
+            const grupos=['Transferencia','De una','Otro / no identificado'].map(medio=>({medio,cantidad:0,total:0,cobrado:0,saldo:0,invalidos:0}));
+            for(const f of periodo){const g=grupos.find(g=>g.medio===f.medio);g.cantidad++;g.total+=f.total??0;if(f.valido){g.cobrado+=f.cobrado;g.saldo+=f.saldo;}else g.invalidos++;}
+            return {periodo,grupos,total:grupos.reduce((n,g)=>n+g.total,0),electronico:grupos[0].cobrado+grupos[1].cobrado,saldo:grupos.reduce((n,g)=>n+g.saldo,0),acumulado:filas.reduce((n,f)=>n+(f.saldo??0),0),pendientes:filas.filter(f=>f.valido&&f.saldo>0),invalidos:filas.filter(f=>!f.valido).length,sinFecha:filas.filter(f=>!f.fecha).length};
+        }
+        function desgloseUsuariosCaja(periodo, usuarios) {
+            const grupos = new Map();
+            for (const f of periodo) {
+                const p = f.p;
+                const id = typeof p.usuarioId === 'string' && p.usuarioId.trim() ? p.usuarioId : '';
+                const historico = typeof p.usuarioPedido === 'string' ? p.usuarioPedido.trim() : '';
+                const clave = id ? JSON.stringify(['id',id]) : JSON.stringify(['sin-id',historico]);
+                const nombre = id === 'admin' ? 'Administrador' : (usuarios.find(u=>u.id===id)?.usuario || historico || (id ? 'Usuario '+id : 'Sin usuario registrado'));
+                if (!grupos.has(clave)) grupos.set(clave,{nombre: nombre+(!id&&historico?' (sin ID)':''),id,cantidad:0,total:0,transfer:0,deuna:0,otros:0,saldo:0,invalidos:0});
+                const g=grupos.get(clave);
+                g.cantidad++;g.total+=f.total??0;
+                if(f.valido){g.saldo+=f.saldo;g[f.medio==='Transferencia'?'transfer':f.medio==='De una'?'deuna':'otros']+=f.cobrado;}else g.invalidos++;
+            }
+            return [...grupos.values()].sort((a,b)=>(a.id==='admin'?-1:0)-(b.id==='admin'?-1:0)||a.nombre.localeCompare(b.nombre,'es')||a.id.localeCompare(b.id));
+        }
+        const dineroCaja=n=>n===null?'Por revisar':'$'+(n/100).toFixed(2);
+        function limpiarCierreCaja(){
+            for(const k of ['ventas','transfer','deuna','electronico','saldo','acumulado'])$l('caja-'+k).textContent='—';
+            for(const k of ['resumen','detalle','saldos','usuarios'])document.querySelector('#tbl-caja-'+k+' tbody').replaceChildren();
+            $l('caja-aviso').textContent='';
+        }
+        function renderCierreCaja(){
+            if(!sesionAdministrador||!window.calidadCloud.esAdmin()){limpiarCierreCaja();return;}
+            const todos=$l('caja-periodo').value==='todos',fecha=$l('caja-fecha').value;
+            $l('caja-fecha').disabled=todos;
+            if(!todos&&!fecha){limpiarCierreCaja();$l('caja-aviso').textContent='Seleccione una fecha.';return;}
+            const r=calcularCierreCaja(db.pedidos,fecha,todos);
+            const advertencias=[];
+            if(r.invalidos)advertencias.push(r.invalidos+' pedido(s) con importes incompletos o inconsistentes; los cobros y saldos de esos pedidos no están incluidos.');
+            if(r.sinFecha)advertencias.push(r.sinFecha+' pedido(s) sin fecha; consulte Todos los pedidos.');
+            if(r.grupos[2].cantidad)advertencias.push('Otros medios se muestran separados y no se suman al cobro electrónico.');
+            $l('caja-aviso').textContent=(cajaLectura||'Datos de la sesión; actualice desde Firestore.')+' '+advertencias.join(' ');
+            for(const [k,n] of Object.entries({ventas:r.total,transfer:r.grupos[0].cobrado,deuna:r.grupos[1].cobrado,electronico:r.electronico,saldo:r.saldo,acumulado:r.acumulado}))$l('caja-'+k).textContent=dineroCaja(n);
+            const cliente=p=>db.clientes.find(c=>c.id===p.clienteId)?.nombre||'Cliente no disponible';
+            const tabla=(k,filas,columnas)=>{const t=document.querySelector('#tbl-caja-'+k+' tbody');t.replaceChildren();for(const fila of filas){const tr=t.insertRow();for(const v of fila){const td=tr.insertCell();td.textContent=v;td.style.cssText='padding:9px 6px;border-bottom:1px solid var(--border);overflow-wrap:anywhere;';}}if(!filas.length){const td=t.insertRow().insertCell();td.colSpan=columnas;td.textContent='Sin registros.';td.style.padding='10px';}};
+            tabla('resumen',r.grupos.map(g=>[g.medio,g.cantidad,dineroCaja(g.total),dineroCaja(g.cobrado),dineroCaja(g.saldo)]),5);
+            const usuarios=desgloseUsuariosCaja(r.periodo,listaUsuarios());
+            const filaUsuario=g=>[g.nombre,g.cantidad,dineroCaja(g.total),dineroCaja(g.transfer),dineroCaja(g.deuna),dineroCaja(g.transfer+g.deuna),dineroCaja(g.saldo),dineroCaja(g.otros),g.invalidos];
+            const suma={nombre:'TOTAL GENERAL',cantidad:0,total:0,transfer:0,deuna:0,otros:0,saldo:0,invalidos:0};
+            for(const g of usuarios)for(const k of ['cantidad','total','transfer','deuna','otros','saldo','invalidos'])suma[k]+=g[k];
+            tabla('usuarios',usuarios.length?[...usuarios.map(filaUsuario),filaUsuario(suma)]:[],9);
+            if(usuarios.length){const total=document.querySelector('#tbl-caja-usuarios tbody tr:last-child');total.style.fontWeight='bold';total.style.background='#edf3fa';}
+            tabla('detalle',r.periodo.map(f=>[f.p.id,cliente(f.p),f.fecha||'Sin fecha',f.medio,dineroCaja(f.total),dineroCaja(f.cobrado),dineroCaja(f.saldo)]),7);
+            tabla('saldos',r.pendientes.map(f=>[f.p.id,cliente(f.p),f.p.sucursal||'—',dineroCaja(f.saldo)]),4);
+        }
+        let cajaLectura='';
+        async function actualizarCierreCaja(){
+            if(!sesionAdministrador||!window.calidadCloud.esAdmin()||guardandoNube)return;
+            if(carrito.length||pedidoClienteActivo){cajaLectura='Datos de sesión. Finalice o cancele el pedido activo antes de actualizar.';renderCierreCaja();return;}
+            guardandoNube=true;$l('nube-ocupada').classList.remove('hidden');
+            try{db=await window.calidadCloud.actualizarDespachos();cajaLectura='Consultado en Firestore: '+new Date().toLocaleString('es-EC',{timeZone:'America/Guayaquil'});renderizarTodo();renderizarHistorial();renderEstadoPedidos();}
+            catch(e){cajaLectura='No se pudo actualizar desde Firestore; se muestran datos de la sesión.';console.error(e);}
+            finally{guardandoNube=false;$l('nube-ocupada').classList.add('hidden');renderCierreCaja();}
         }
 
         // ======= HISTORIAL =======
