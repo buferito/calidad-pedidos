@@ -455,6 +455,7 @@
                     <button data-modulo="clientes" onclick="cambiarPestana('clientes')">👥 Clientes</button>
                     <button data-modulo="productos" onclick="cambiarPestana('productos')">📦 Productos</button>
                     <button class="solo-administrador hidden" onclick="abrirModuloAdmin('historial')">📜 Historial de pedidos</button>
+                    <button class="solo-administrador hidden" onclick="abrirModuloAdmin('estado-pedidos')">📦 Estado de pedidos</button>
                     <button data-modulo="dashboard" onclick="abrirModuloAdmin('dashboard')">📊 Dashboard</button>
                     <button class="solo-administrador hidden" onclick="abrirModuloAdmin('usuarios')">👤 Usuarios y permisos</button>
                     <button class="solo-administrador hidden" onclick="abrirModuloAdmin('respaldo')">⚙️ Respaldo y configuración</button>
@@ -555,6 +556,7 @@
                         <button data-modulo="dashboard" id="btn-sub-dashboard" class="btn-primary" onclick="mostrarSubAdmin('dashboard')" style="padding: 8px 15px; border: 1px solid var(--border);">📊 Dashboard</button>
                         <button id="btn-sub-historial" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('historial')" style="padding: 8px 15px; border: 1px solid var(--border);">📜 Historial de pedidos</button>
                         <button id="btn-sub-respaldo" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('respaldo')" style="padding: 8px 15px; border: 1px solid var(--border);">⚙️ Respaldo y Config.</button>
+                        <button id="btn-sub-estado-pedidos" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('estado-pedidos')" style="padding:8px 15px;border:1px solid var(--border)">📦 Estado de pedidos</button>
                         <button id="btn-sub-usuarios" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('usuarios')" style="padding:8px 15px;border:1px solid var(--border)">👤 Usuarios y permisos</button>
                     </div>
 
@@ -574,6 +576,24 @@
                             <h3 style="color:var(--pos-blue-header);margin-top:0;">Productos vendidos por categoría</h3>
                             <p style="font-size:.9rem;color:var(--text-muted);">Todos los pedidos registrados, incluidos los que tienen abonos. Los importes corresponden al valor de los productos, no al dinero cobrado.</p>
                             <div id="dashboard-categorias" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-PESTAÑA: ESTADO DE PEDIDOS -->
+                    <div id="sub-estado-pedidos" class="sub-admin-section hidden" style="overflow:auto;flex:1;">
+                        <div class="panel-card">
+                            <h2 style="color:var(--pos-blue-header);margin-top:0;">Estado de pedidos</h2>
+                            <div class="kpi-grid">
+                                <div class="kpi-card"><div>Pendientes</div><div id="estado-pendientes-count" class="kpi-value" style="color:var(--warning)">0</div></div>
+                                <div class="kpi-card"><div>Despachados</div><div id="estado-despachados-count" class="kpi-value" style="color:var(--success)">0</div></div>
+                            </div>
+                            <div class="form-row" style="align-items:end;margin-bottom:12px;">
+                                <div class="form-group" style="margin:0"><label for="estado-filtro">Estado</label><select id="estado-filtro" onchange="renderEstadoPedidos()"><option value="Pendiente">Pendientes</option><option value="Despachado">Despachados</option><option value="Todos">Todos</option></select></div>
+                                <div class="form-group" style="margin:0"><label for="estado-buscar">Buscar pedido o cliente</label><input id="estado-buscar" type="search" oninput="renderEstadoPedidos()"></div>
+                                <button type="button" class="btn-secondary" style="padding:11px" onclick="actualizarEstadoPedidos()">Actualizar desde Firestore</button>
+                            </div>
+                            <p style="color:var(--text-muted);font-size:.9rem;">La fecha y hora son informativas. El pedido permanece pendiente hasta confirmar su despacho, incluso si ya pasó la hora de entrega. Los pedidos sin estado registrado aparecen como pendientes.</p>
+                            <div style="overflow-x:auto;"><table id="tbl-estado-pedidos" style="min-width:760px;"><thead><tr style="background:var(--pos-blue-header);color:white;text-align:left;"><th style="padding:8px">N° Pedido</th><th>Cliente</th><th>Productos</th><th>Sucursal</th><th>Entrega prevista</th><th>Estado</th><th>Acción</th></tr></thead><tbody></tbody></table></div>
                         </div>
                     </div>
 
@@ -895,7 +915,7 @@
             finally{guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
         }
 
-        function moduloAdminValido(sub){return sub==='dashboard'?puedeModulo('dashboard'):sesionAdministrador&&['historial','respaldo','usuarios'].includes(sub);}
+        function moduloAdminValido(sub){return sub==='dashboard'?puedeModulo('dashboard'):sesionAdministrador&&['historial','respaldo','usuarios','estado-pedidos'].includes(sub);}
         let carrito = [];
         let idPedidoReciente = null;
         let categoriaActiva = "Todas"; 
@@ -1102,7 +1122,7 @@
             $l("prod-imagen").value=""; imagenProductoQuitada=false; versionFormularioProducto++;
             if(urlVistaProducto){URL.revokeObjectURL(urlVistaProducto);urlVistaProducto="";}
             mostrarImagenProducto($l("prod-imagen-preview"), ""); $l("prod-imagen-quitar").classList.add("hidden");
-            $l('aplicativo').style.visibility='hidden';vaciarDbNube();renderizarTodo();renderizarHistorial();
+            $l('aplicativo').style.visibility='hidden';vaciarDbNube();renderizarTodo();renderizarHistorial();renderEstadoPedidos();$l('estado-filtro').value='Pendiente';$l('estado-buscar').value='';
             try{await window.calidadCloud.salir();}catch(e){console.error(e);estadoNube('Error al cerrar sesión. Recargue la página.');}
             abrirAdministrador();
         }
@@ -1116,8 +1136,8 @@
             if(!moduloAdminValido(sub))return;
             document.querySelectorAll('.sub-admin-section').forEach(sec=>sec.classList.add('hidden'));
             $l('sub-'+sub).classList.remove('hidden');
-            for(const k of ['dashboard','historial','respaldo','usuarios']){$l('btn-sub-'+k).classList.toggle('btn-primary',k===sub);$l('btn-sub-'+k).classList.toggle('btn-secondary',k!==sub);}
-            actualizarMenuPorRol();if(sub==='dashboard')calcularDashboard();if(sub==='historial')renderizarHistorial();if(sub==='usuarios')renderUsuarios();
+            for(const k of ['dashboard','historial','respaldo','usuarios','estado-pedidos']){$l('btn-sub-'+k).classList.toggle('btn-primary',k===sub);$l('btn-sub-'+k).classList.toggle('btn-secondary',k!==sub);}
+            actualizarMenuPorRol();if(sub==='dashboard')calcularDashboard();if(sub==='historial')renderizarHistorial();if(sub==='usuarios')renderUsuarios();if(sub==='estado-pedidos')renderEstadoPedidos();
         }
         function limpiarBusquedaPedido(){$l('pedido-buscar-cliente').value='';$l('pedido-resultados').innerHTML='';}
         function puedeCrearClienteDesdePedido(){
@@ -1787,6 +1807,63 @@
             }).join('') : '<p>No hay productos vendidos en los pedidos registrados.</p>';
         }
 
+        // ======= ESTADO DE PEDIDOS (solo administrador) =======
+        function estadoDespacho(pedido) {
+            return pedido.estadoDespacho === 'Despachado' ? 'Despachado' : 'Pendiente';
+        }
+        function renderEstadoPedidos() {
+            const tbody = document.querySelector('#tbl-estado-pedidos tbody');
+            tbody.replaceChildren();
+            const pedidos = sesionAdministrador ? db.pedidos : [];
+            const pendientes = pedidos.filter(p => estadoDespacho(p) === 'Pendiente').length;
+            $l('estado-pendientes-count').textContent = pendientes;
+            $l('estado-despachados-count').textContent = pedidos.length - pendientes;
+            if (!sesionAdministrador) return;
+            const filtro = $l('estado-filtro').value;
+            const q = nombreNormal($l('estado-buscar').value);
+            const filas = pedidos.filter(p => {
+                const cliente = db.clientes.find(c => c.id === p.clienteId);
+                return (filtro === 'Todos' || estadoDespacho(p) === filtro) && nombreNormal(p.id+' '+(cliente?.nombre||'')+' '+(cliente?.cedula||'')).includes(q);
+            }).sort((a,b) => (a.fechaEntrega || '9999').localeCompare(b.fechaEntrega || '9999') || a.id.localeCompare(b.id));
+            for (const p of filas) {
+                const tr = tbody.insertRow();
+                const cliente = db.clientes.find(c => c.id === p.clienteId);
+                const estado = estadoDespacho(p);
+                const entrega = p.fechaEntrega ? p.fechaEntrega.replace('T',' ') : 'Sin fecha definida';
+                for (const valor of [p.id,cliente?.nombre||'Cliente no disponible',p.items.map(i=>i.cantidad+' × '+i.nombre).join(', '),p.sucursal||'—',entrega,estado]) {
+                    const td = tr.insertCell();td.textContent=valor;td.style.cssText='padding:10px 8px;border-bottom:1px solid var(--border);overflow-wrap:anywhere;';
+                    if(valor===estado){td.style.color=estado==='Despachado'?'var(--success)':'var(--warning)';td.style.fontWeight='bold';}
+                }
+                const td = tr.insertCell();td.style.padding='8px';
+                const boton = document.createElement('button');boton.type='button';boton.className=estado==='Pendiente'?'btn-success':'btn-secondary';boton.style.padding='9px';
+                boton.textContent=estado==='Pendiente'?'Marcar despachado':'Volver a pendiente';
+                boton.onclick=()=>cambiarEstadoDespacho(p.id,estado==='Pendiente'?'Despachado':'Pendiente');td.append(boton);
+            }
+            if (!filas.length) {const td=tbody.insertRow().insertCell();td.colSpan=7;td.style.padding='15px';td.textContent='No hay pedidos con este filtro.';}
+        }
+        function puedeGestionarDespacho(){return sesionAdministrador && window.calidadCloud.esAdmin() && !$l('tab-administrador').classList.contains('hidden') && !$l('sub-estado-pedidos').classList.contains('hidden') && !guardandoNube && !escrituraBloqueada;}
+        async function cambiarEstadoDespacho(id, nuevoEstado) {
+            if (!puedeGestionarDespacho() || !['Pendiente','Despachado'].includes(nuevoEstado)) return;
+            const pedido = db.pedidos.find(p=>p.id===id);
+            if (!pedido || estadoDespacho(pedido)===nuevoEstado) return;
+            if (!confirm('¿Cambiar el pedido '+id+' a '+nuevoEstado+'? No se modificará su información de pago.')) return;
+            guardandoNube=true;$l('nube-ocupada').classList.remove('hidden');
+            try {
+                const actualizado=await window.calidadCloud.guardarEstadoDespacho(id,nuevoEstado);
+                db={...db,pedidos:db.pedidos.map(p=>p.id===id?actualizado:p)};
+                renderEstadoPedidos();
+            } catch(e) {console.error(e);if(e.transaccionIniciada)escrituraBloqueada=true;alert('No se confirmó el cambio: '+e.message+'\nVuelva a ingresar y verifique el estado antes de repetir.');}
+            finally {guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
+        }
+        async function actualizarEstadoPedidos(){
+            if(!puedeGestionarDespacho())return;
+            if(carrito.length || pedidoClienteActivo)return alert('Finalice o cancele el pedido activo antes de actualizar.');
+            guardandoNube=true;$l('nube-ocupada').classList.remove('hidden');
+            try {db=await window.calidadCloud.actualizarDespachos();renderizarTodo();renderizarHistorial();renderEstadoPedidos();}
+            catch(e){console.error(e);alert('No se pudo actualizar: '+e.message);}
+            finally{guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
+        }
+
         // ======= HISTORIAL =======
         function renderizarHistorial() {
             const tbody = document.querySelector("#tbl-historial tbody");
@@ -2357,6 +2434,31 @@ async function guardarEmpleado(d){
  });}catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
  revision++;baseEmpleado=structuredClone(d);
 }
+// Actualizar exclusivamente el estado de un pedido, preservando su orden y demás campos.
+async function guardarEstadoDespacho(id,estado){
+ const {f,fs,raiz,auth}=servicios||{};
+ exigir(auth?.currentUser?.uid===ADMIN&&revision!==null&&documentosActuales!==null,'Administrador no autenticado');
+ exigir(['Pendiente','Despachado'].includes(estado),'Estado inválido');
+ const anterior=documentosActuales.find(d=>d.coleccion==='pedidos'&&d.id===idDoc(id));
+ exigir(anterior,'Pedido no disponible');
+ const contenido={...anterior.contenido,dato:{...anterior.contenido.dato,estadoDespacho:estado}};
+ const esperada=revision, ref=f.doc(raiz,'pedidos',anterior.id);
+ try{
+  await f.runTransaction(fs,async t=>{
+   const meta=await t.get(raiz), actual=await t.get(ref);
+   exigir(meta.exists()&&meta.data().tipo==='produccion_v1'&&meta.data().revision===esperada,'Datos modificados por otra sesión. Vuelva a ingresar.');
+   exigir(actual.exists()&&canon(actual.data())===canon(anterior.contenido),'Pedido modificado por otra sesión. Vuelva a ingresar.');
+   t.update(ref,{'dato.estadoDespacho':estado});
+   t.update(raiz,{revision:esperada+1});
+  });
+ }catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
+ revision=esperada+1;documentosActuales=documentosActuales.map(d=>d===anterior?{...d,contenido}:d);
+ return structuredClone(contenido.dato);
+}
+async function actualizarDespachos(){
+ exigir(servicios?.auth.currentUser?.uid===ADMIN,'Administrador no autenticado');
+ const datos=await leerServidor();exigir(datos,'Producción no disponible');return datos;
+}
 async function guardar(d){if(servicios?.auth.currentUser?.uid!==ADMIN)return guardarEmpleado(d);exigir(revision!==null&&documentosActuales!==null,'No existe una sesión de datos válida');await persistir(empaquetar(d),revision);}
 // Authentication secundaria en memoria: no sustituye la sesión principal.
 async function crearCuentaEmpleado(correo,clave,existente=false){
@@ -2375,7 +2477,7 @@ async function crearCuentaEmpleado(correo,clave,existente=false){
  }
 }
 async function salir(){revision=null;documentosActuales=null;baseEmpleado=null;metaEmpleado=null;if(servicios)await servicios.b.signOut(servicios.auth);}
-window.calidadCloud={entrar,guardar,salir,leerRespaldo,crearCuentaEmpleado,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
+window.calidadCloud={entrar,guardar,salir,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
 })();
 
 </script>
