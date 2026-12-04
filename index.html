@@ -2076,8 +2076,17 @@
             const a=t.insertRow();for(const v of ['admin','Administrador principal','Todos','Activo','Firebase'])a.insertCell().textContent=v;
             for(const u of listaUsuarios()){
                 const tr=t.insertRow();for(const v of [u.usuario,nombresNivel[u.nivel]||u.nivel,u.modulos.join(', '),u.activo?'Activo':'Inactivo'])tr.insertCell().textContent=v;
-                const b=document.createElement('button');b.textContent='Editar / vincular';b.className='btn-secondary';b.onclick=()=>modalUsuario(u.id);tr.insertCell().append(b);
+                const b=document.createElement('button');b.textContent='Editar / vincular';b.className='btn-secondary';b.onclick=()=>modalUsuario(u.id);
+                const eliminar=document.createElement('button');eliminar.textContent='Eliminar';eliminar.className='btn-danger';eliminar.style.marginLeft='6px';eliminar.onclick=()=>eliminarUsuarioFirebase(u.id);
+                tr.insertCell().append(b,eliminar);
             }
+        }
+        async function eliminarUsuarioFirebase(id){
+            if(!sesionAdministrador||guardandoNube||creandoCuenta||escrituraBloqueada||!window.calidadCloud.esAdmin())return;
+            const u=listaUsuarios().find(x=>x.id===id);
+            if(!u||id==='admin'||u.uid===window.calidadCloud.adminUid)return;
+            if(!confirm('¿Eliminar al usuario '+u.usuario+'? Perderá el acceso al aplicativo. Sus pedidos registrados se conservarán. La cuenta de Firebase Authentication, si existe, no se eliminará.'))return;
+            if(await guardarCandidato({...db,usuarios:listaUsuarios().filter(x=>x.id!==id)}))renderUsuarios();
         }
         let perfilEditando=null, creandoCuenta=false;
         function modalUsuario(id=null){
