@@ -562,21 +562,13 @@
                     <div id="sub-dashboard" class="sub-admin-section" style="overflow-y: auto; flex: 1;">
                         <div class="panel-card">
                             <div class="kpi-grid">
-                                <div class="kpi-card"><div class="kpi-label">Ingresos Totales</div><div id="kpi-ingresos-totales" class="kpi-value">$0.00</div></div>
-                                <div class="kpi-card"><div class="kpi-label">Pedidos Panadería</div><div id="kpi-ventas-panaderia" class="kpi-value" style="color: var(--primary);">$0.00</div></div>
-                                <div class="kpi-card"><div class="kpi-label">Pedidos Pastelería</div><div id="kpi-ventas-pasteleria" class="kpi-value" style="color: var(--success);">$0.00</div></div>
+                                <div class="kpi-card"><div class="kpi-label">Total de pedidos</div><div id="kpi-ingresos-totales" class="kpi-value">$0.00</div></div>
+                                <div class="kpi-card"><div class="kpi-label">Unidades vendidas</div><div id="kpi-unidades-vendidas" class="kpi-value" style="color: var(--success);">0</div></div>
                                 <div class="kpi-card"><div class="kpi-label">Cant. Pedidos</div><div id="kpi-pedidos-count" class="kpi-value" style="color: var(--warning);">0</div></div>
                             </div>
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                                <div style="border: 1px solid var(--border); padding: 15px; border-radius: 8px;">
-                                    <h3 style="margin-top:0;">🥐 Top Panadería</h3>
-                                    <div id="ranking-panaderia"></div>
-                                </div>
-                                <div style="border: 1px solid var(--border); padding: 15px; border-radius: 8px;">
-                                    <h3 style="margin-top:0;">🍰 Top Pastelería</h3>
-                                    <div id="ranking-pasteleria"></div>
-                                </div>
-                            </div>
+                            <h3 style="color:var(--pos-blue-header);margin-top:0;">Productos vendidos por categoría</h3>
+                            <p style="font-size:.9rem;color:var(--text-muted);">Todos los pedidos registrados, incluidos los que tienen abonos. Los importes corresponden al valor de los productos, no al dinero cobrado.</p>
+                            <div id="dashboard-categorias" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;"></div>
                         </div>
                     </div>
 
@@ -1735,45 +1727,44 @@
 
         // ======= DASHBOARD Y REPORTE =======
         function calcularDashboard() {
-            let tPanaderia = 0, tPasteleria = 0, tOtros = 0;
-            let rankingPanaderia = {}, rankingPasteleria = {};
-
-            db.pedidos.forEach(ped => {
-                ped.items.forEach(item => {
-                    const totalItem = item.precio * item.cantidad;
-                    if(item.categoria === 'Panadería') {
-                        tPanaderia += totalItem;
-                        rankingPanaderia[item.nombre] = (rankingPanaderia[item.nombre] || 0) + item.cantidad;
-                    } else if(item.categoria === 'Pastelería') {
-                        tPasteleria += totalItem;
-                        rankingPasteleria[item.nombre] = (rankingPasteleria[item.nombre] || 0) + item.cantidad;
-                    } else {
-                        tOtros += totalItem;
-                    }
-                });
-            });
-
-            const ingresosTotales = tPanaderia + tPasteleria + tOtros;
-            document.getElementById("kpi-ingresos-totales").textContent = "$" + ingresosTotales.toFixed(2);
-            document.getElementById("kpi-ventas-panaderia").textContent = "$" + tPanaderia.toFixed(2);
-            document.getElementById("kpi-ventas-pasteleria").textContent = "$" + tPasteleria.toFixed(2);
-            document.getElementById("kpi-pedidos-count").textContent = db.pedidos.length;
-
-            const renderRanking = (dataObj, divId, maxItemVal) => {
-                const arr = Object.entries(dataObj).sort((a,b) => b[1] - a[1]).slice(0, 5);
-                const max = arr.length > 0 ? arr[0][1] : 1;
-                document.getElementById(divId).innerHTML = arr.map(a => `
-                    <div style="margin-bottom: 8px;">
-                        <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
-                            <span>${escLocal(a[0])}</span><span>${a[1]} und</span>
-                        </div>
-                        <div class="progress-container"><div class="progress-fill ${divId==='ranking-pasteleria'?'pasteleria':''}" style="width: ${(a[1]/max)*100}%"></div></div>
-                    </div>
-                `).join('');
-            };
-
-            renderRanking(rankingPanaderia, "ranking-panaderia");
-            renderRanking(rankingPasteleria, "ranking-pasteleria");
+            const categorias = new Map();
+            let totalCentavos = 0, unidades = 0;
+            // Usar los datos históricos de cada pedido, nunca el precio actual del catálogo.
+            for (const pedido of db.pedidos) {
+                for (const item of pedido.items) {
+                    const categoria = item.categoria || 'Sin categoría';
+                    const nombre = item.nombre || 'Sin nombre';
+                    const clave = JSON.stringify([item.id ?? null, nombre]);
+                    const importe = Math.round(item.precio * item.cantidad * 100);
+                    if (!categorias.has(categoria)) categorias.set(categoria, {unidades:0, centavos:0, productos:new Map()});
+                    const grupo = categorias.get(categoria);
+                    if (!grupo.productos.has(clave)) grupo.productos.set(clave, {nombre, unidades:0, centavos:0});
+                    const producto = grupo.productos.get(clave);
+                    producto.unidades += item.cantidad;
+                    producto.centavos += importe;
+                    grupo.unidades += item.cantidad;
+                    grupo.centavos += importe;
+                    unidades += item.cantidad;
+                    totalCentavos += importe;
+                }
+            }
+            const dinero = centavos => '$' + (centavos / 100).toFixed(2);
+            document.getElementById('kpi-ingresos-totales').textContent = dinero(totalCentavos);
+            document.getElementById('kpi-unidades-vendidas').textContent = unidades;
+            document.getElementById('kpi-pedidos-count').textContent = db.pedidos.length;
+            const cont = document.getElementById('dashboard-categorias');
+            const ordenadas = [...categorias].sort((a,b) => b[1].centavos-a[1].centavos || a[0].localeCompare(b[0],'es'));
+            cont.innerHTML = ordenadas.length ? ordenadas.map(([categoria, grupo]) => {
+                const productos = [...grupo.productos.values()].sort((a,b) => b.unidades-a.unidades || a.nombre.localeCompare(b.nombre,'es'));
+                return `<section style="border:1px solid var(--border);padding:15px;border-radius:8px;min-width:0;">
+                    <h3 style="margin:0 0 8px;overflow-wrap:anywhere;">${escLocal(categoria)}</h3>
+                    <p style="margin:0 0 12px;font-weight:bold;color:var(--pos-blue-header);">${grupo.unidades} und · ${dinero(grupo.centavos)}</p>
+                    <table style="font-size:.9rem;">
+                        <thead><tr style="background:var(--pos-blue-header);color:white;"><th style="padding:8px;text-align:left;">Producto</th><th style="padding:8px;text-align:right;">Cant.</th><th style="padding:8px;text-align:right;">Total</th></tr></thead>
+                        <tbody>${productos.map(p => `<tr><td style="padding:8px;border-bottom:1px solid var(--border);overflow-wrap:anywhere;">${escLocal(p.nombre)}</td><td style="padding:8px;border-bottom:1px solid var(--border);text-align:right;">${p.unidades}</td><td style="padding:8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;">${dinero(p.centavos)}</td></tr>`).join('')}</tbody>
+                    </table>
+                </section>`;
+            }).join('') : '<p>No hay productos vendidos en los pedidos registrados.</p>';
         }
 
         // ======= HISTORIAL =======
