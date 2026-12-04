@@ -655,6 +655,7 @@
                                 <div class="form-group" style="margin:0"><label for="estado-buscar">Buscar pedido o cliente</label><input id="estado-buscar" type="search" oninput="renderEstadoPedidos()"></div>
                                 <button type="button" class="btn-secondary" style="padding:11px" onclick="actualizarEstadoPedidos()">Actualizar desde Firestore</button>
                             </div>
+                            <p id="estado-sincronizacion" role="status" style="color:var(--text-muted);font-size:.85rem;">Conectando sincronización automática…</p>
                             <p style="color:var(--text-muted);font-size:.9rem;">La fecha y hora son informativas. El pedido permanece pendiente hasta confirmar su despacho, incluso si ya pasó la hora de entrega. Los pedidos sin estado registrado aparecen como pendientes.</p>
                             <div style="overflow-x:auto;"><table id="tbl-estado-pedidos" style="min-width:760px;"><thead><tr style="background:var(--pos-blue-header);color:white;text-align:left;"><th style="padding:8px">N° Pedido</th><th>Cliente</th><th>Productos</th><th>Sucursal</th><th>Entrega prevista</th><th>Estado</th><th>Acción</th></tr></thead><tbody></tbody></table></div>
                         </div>
@@ -1201,6 +1202,7 @@
                 sesionAdministrador=window.calidadCloud.esAdmin();usuarioActual=sesionAdministrador?null:db.usuarios[0];escrituraBloqueada=false;versionSesion++;
                 renderizarTodo();renderizarHistorial();limpiarFormularioProducto();limpiarFormularioCliente();
                 cerrarModalClave();$l('aplicativo').style.visibility='';mostrarInicioModulos();estadoNube('');
+                if(sesionAdministrador) iniciarSincronizacionPedidos();
             }catch(e){sesionAdministrador=false;usuarioActual=null;vaciarDbNube();try{await window.calidadCloud?.salir();}catch(_){} estadoNube('Error: '+e.message);alert('No se pudo iniciar sesión: '+e.message);}
             finally{autenticando=false;$l('nube-ingresar').disabled=false;}
         }
@@ -1209,6 +1211,7 @@
         async function cerrarSesionLocal(forzar=false){
             if(guardandoNube||autenticando)return;
             if(!forzar&&carrito.length&&!confirm('Hay un pedido sin guardar. ¿Cerrar sesión y descartarlo?'))return;
+            detenerSincronizacionPedidos();
             versionSesion++;sesionAdministrador=false;usuarioActual=null;restablecerPedidoGrafico();
             for(const id of ['modal-checkout','modal-imprimir','modal-producto-pedido','modal-gestion-local'])$l(id).classList.add('hidden');
             $l('gestion-cuerpo').innerHTML='';$l('prod-categoria-nueva').value='';$l('clv-actual').value='';$l('clv-nueva').value='';$l('clv-confirmar').value='';idPedidoReciente=null;
@@ -1902,6 +1905,42 @@
             }).join('') : '<p>No hay productos vendidos en los pedidos registrados.</p>';
         }
 
+        // ======= SINCRONIZACIÓN ADMINISTRATIVA DE PEDIDOS =======
+        let detenerEscuchaPedidos=null;
+        function detenerSincronizacionPedidos(){
+            if(detenerEscuchaPedidos){detenerEscuchaPedidos();detenerEscuchaPedidos=null;}
+            $l('estado-sincronizacion').textContent='Conectando sincronización automática…';
+        }
+        function iniciarSincronizacionPedidos(){
+            detenerSincronizacionPedidos();
+            const sesion=versionSesion;
+            const vigente=()=>sesionAdministrador&&versionSesion===sesion&&window.calidadCloud.esAdmin();
+            const puedeAplicar=()=>vigente()&&!autenticando&&!guardandoNube&&!guardandoProducto&&!guardandoDatosLocal&&!creandoCuenta&&!escrituraBloqueada&&!pedidoClienteActivo&&!carrito.length&&!document.querySelector('.modal-overlay:not(.hidden)')&&(
+                !$l('menu-inicio').classList.contains('hidden')||(!$l('tab-administrador').classList.contains('hidden')&&['historial','estado-pedidos','dashboard','cierre-caja'].some(k=>!$l('sub-'+k).classList.contains('hidden'))));
+            detenerEscuchaPedidos=window.calidadCloud.escucharPedidosAdmin(puedeAplicar,datos=>{
+                const anterior=db;
+                db=datos;
+                // No reiniciar formularios ni filtros por cada pedido nuevo.
+                if(JSON.stringify(anterior.clientes)!==JSON.stringify(db.clientes)){
+                    renderizarSelects();renderizarTablaClientes();actualizarInfoCliente();
+                }
+                if(JSON.stringify(anterior.productos)!==JSON.stringify(db.productos)||JSON.stringify(anterior.categorias)!==JSON.stringify(db.categorias)){
+                    renderizarSelects();renderizarCategoriasProducto();renderizarFiltrosCategoria();renderizarGridProductos();renderizarTablaProductos();
+                }
+                if(['storeName','storeLogo','storePrintLogo','config'].some(k=>JSON.stringify(anterior[k])!==JSON.stringify(db[k])))mostrarPreviewLogo();
+                if(JSON.stringify(anterior.usuarios)!==JSON.stringify(db.usuarios))renderUsuarios();
+                renderizarHistorial();calcularDashboard();renderEstadoPedidos();
+                cajaLectura='Sincronizado desde Firestore: '+new Date().toLocaleString('es-EC',{timeZone:'America/Guayaquil'});
+                if(!$l('sub-cierre-caja').classList.contains('hidden'))renderCierreCaja();
+            },mensaje=>{
+                if(!vigente())return;
+                $l('estado-sincronizacion').textContent=mensaje;
+                // El cierre conserva sus advertencias de cálculo.
+                cajaLectura=mensaje;
+                if(!$l('sub-cierre-caja').classList.contains('hidden')&&!guardandoNube)renderCierreCaja();
+            });
+        }
+
         // ======= ESTADO DE PEDIDOS (solo administrador) =======
         function estadoDespacho(pedido) {
             return pedido.estadoDespacho === 'Despachado' ? 'Despachado' : 'Pendiente';
@@ -2541,7 +2580,7 @@ function cambiosEntre(antes,despues){
  for(const [k,d] of b) if(!a.has(k)||canon(a.get(k).contenido)!==canon(d.contenido))cambios.push({tipo:'set',...d});
  return cambios;
 }
-async function leerServidor(){
+async function leerCopiaServidor(){
  const {f,raiz}=servicios;const primero=await f.getDocFromServer(raiz);
  if(!primero.exists())return null;
  const meta=primero.data();exigir(meta.tipo==='produccion_v1'&&Number.isSafeInteger(meta.revision),'Entorno de producción incompatible');
@@ -2549,7 +2588,66 @@ async function leerServidor(){
  const ds=snaps.flatMap(({k,s})=>s.docs.map(x=>({coleccion:k,id:x.id,contenido:x.data()})));
  const ultimo=await f.getDocFromServer(raiz);exigir(ultimo.exists()&&ultimo.data().revision===meta.revision,'La base cambió durante la lectura. Vuelva a ingresar.');
  exigir(ds.length===meta.documentos,'Cantidad de documentos distinta a la registrada. No se abrirá una copia parcial.');
- const d=reconstruir(ds);empaquetar(d);revision=meta.revision;documentosActuales=ds;return d;
+ const d=reconstruir(ds);empaquetar(d);return {datos:d,revision:meta.revision,ds};
+}
+async function leerServidor(){
+ const copia=await leerCopiaServidor();if(!copia)return null;
+ revision=copia.revision;documentosActuales=copia.ds;return copia.datos;
+}
+// Escuchar únicamente la cabecera de producción. Las lecturas no escriben datos.
+function escucharPedidosAdmin(puedeAplicar,aplicar,estado){
+ exigir(servicios?.auth.currentUser?.uid===ADMIN,'Administrador no autenticado');
+ const {f,raiz,auth}=servicios;
+ let activo=true, cancelar=null, timer=null, ocupado=false, objetivo=null, conectado=false, ultimoEstado='';
+ const vigente=()=>activo&&auth.currentUser?.uid===ADMIN;
+ const informar=texto=>{if(vigente()&&texto!==ultimoEstado){ultimoEstado=texto;estado(texto);}};
+ function programar(ms=0){if(!vigente()||timer!==null)return;timer=setTimeout(()=>{timer=null;procesar();},ms);}
+ async function procesar(){
+  if(!vigente()||ocupado||!conectado||!objetivo)return;
+  if(objetivo.revision<=revision){informar('Sincronización automática activa · Firestore conectado.');return;}
+  if(!puedeAplicar()){informar('Hay cambios por sincronizar. Se aplicarán al finalizar la operación actual.');programar(750);return;}
+  ocupado=true;const baseRevision=revision,baseDocumentos=documentosActuales,meta=objetivo;
+  let espera=0;
+  try{
+   let copia=null;
+   // Alta de usuario: leer solo el documento nuevo si la cabecera acredita una única alta.
+   if(meta.revision===baseRevision+1&&meta.documentos===baseDocumentos.length+1&&['pedidos','clientes'].includes(meta.ultimaColeccion)&&typeof meta.ultimoId==='string'&&!baseDocumentos.some(d=>d.coleccion===meta.ultimaColeccion&&d.id===meta.ultimoId)){
+    const nuevo=await f.getDocFromServer(f.doc(raiz,meta.ultimaColeccion,meta.ultimoId));
+    const fin=await f.getDocFromServer(raiz);
+    if(nuevo.exists()&&nuevo.data().orden===baseDocumentos.length&&fin.exists()&&fin.data().revision===meta.revision&&fin.data().documentos===meta.documentos){
+     const ds=[...baseDocumentos,{coleccion:meta.ultimaColeccion,id:nuevo.id,contenido:nuevo.data()}];
+     const datos=reconstruir(ds);empaquetar(datos);copia={datos,revision:meta.revision,ds};
+    }
+   }
+   if(!copia)copia=await leerCopiaServidor();
+   exigir(copia,'Producción no disponible');
+   if(!vigente())return;
+   // No instalar una lectura tardía sobre una escritura local ni sobre otra lectura.
+   if(conectado&&puedeAplicar()&&revision===baseRevision&&documentosActuales===baseDocumentos&&copia.revision>revision){
+    revision=copia.revision;documentosActuales=copia.ds;aplicar(copia.datos);
+    informar('Sincronización automática activa · Firestore conectado.');
+   }else espera=750;
+  }catch(e){if(vigente()){console.warn('Sincronización de pedidos:',e);informar('Sincronización pendiente. Se reintentará automáticamente.');espera=2500;}}
+  finally{ocupado=false;if(vigente()&&conectado&&objetivo&&objetivo.revision>revision)programar(espera);}
+ }
+ let reconexion=null;
+ function conectar(){
+  if(!vigente())return;
+  cancelar=f.onSnapshot(raiz,{includeMetadataChanges:true},snap=>{
+   if(!vigente())return;
+   if(snap.metadata.hasPendingWrites)return;
+   if(snap.metadata.fromCache){conectado=false;informar('Sin conexión confirmada con Firestore. Se muestran los últimos datos disponibles.');return;}
+   if(!snap.exists()||snap.data().tipo!=='produccion_v1'||!Number.isSafeInteger(snap.data().revision)){conectado=false;informar('No se pudo confirmar la cabecera de producción.');return;}
+   conectado=true;objetivo=snap.data();programar();
+  },error=>{
+   if(!vigente())return;
+   conectado=false;console.warn('Escucha de pedidos:',error);informar('Sincronización interrumpida. Se reintentará automáticamente.');
+   if(cancelar){cancelar();cancelar=null;}
+   reconexion=setTimeout(()=>{reconexion=null;conectar();},10000);
+  });
+ }
+ conectar();
+ return ()=>{activo=false;if(cancelar)cancelar();if(timer!==null)clearTimeout(timer);if(reconexion!==null)clearTimeout(reconexion);};
 }
 async function persistir(ds,esperada){
  const {f,fs,raiz,auth}=servicios;exigir(auth.currentUser?.uid===ADMIN,'Administrador no autenticado');
@@ -2659,7 +2757,7 @@ async function crearCuentaEmpleado(correo,clave,existente=false){
  }
 }
 async function salir(){revision=null;documentosActuales=null;baseEmpleado=null;metaEmpleado=null;if(servicios)await servicios.b.signOut(servicios.auth);}
-window.calidadCloud={entrar,guardar,salir,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
+window.calidadCloud={entrar,guardar,salir,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
 })();
 
 </script>
