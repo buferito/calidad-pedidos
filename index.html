@@ -592,7 +592,7 @@
 
                     <div id="sub-usuarios" class="sub-admin-section hidden">
                         <div class="panel-card"><div class="menu-panel-cabecera"><h2 style="margin:0;color:var(--pos-blue-header)">Usuarios y niveles de acceso</h2><button class="btn-primary" style="padding:10px" onclick="modalUsuario()">+ Crear usuario</button></div>
-                        <p>Administrador principal autenticado por Firebase. Vincule el UID de cada cuenta de Firebase Authentication y asigne sus permisos. Los perfiles sin vincular permanecen inactivos.</p>
+                        <p>Cree usuarios con correo y contraseña desde este aplicativo y asigne sus permisos. Los perfiles sin vincular permanecen inactivos.</p>
                         <div style="overflow:auto"><table id="tbl-usuarios"><thead><tr><th>Usuario</th><th>Nivel</th><th>Módulos habilitados</th><th>Estado</th><th>Acciones</th></tr></thead><tbody></tbody></table></div></div>
                     </div>
                     <!-- SUB-PESTAÑA: RESPALDO Y CONFIG. -->
@@ -2055,8 +2055,8 @@
         }
 
         // ======= USUARIOS, RESPALDO Y CONFIGURACIÓN LOCAL =======
-        function abrirGestion(titulo,html){if(!sesionAdministrador)return;$l('gestion-titulo').textContent=titulo;$l('gestion-cuerpo').innerHTML=html;$l('modal-gestion-local').classList.remove('hidden');}
-        function cerrarGestion(){$l('modal-gestion-local').classList.add('hidden');$l('gestion-cuerpo').innerHTML='';}
+        function abrirGestion(titulo,html){if(!sesionAdministrador||creandoCuenta)return;$l('gestion-titulo').textContent=titulo;$l('gestion-cuerpo').innerHTML=html;$l('modal-gestion-local').classList.remove('hidden');}
+        function cerrarGestion(){if(guardandoNube||creandoCuenta)return;$l('modal-gestion-local').classList.add('hidden');$l('gestion-cuerpo').innerHTML='';}
         const botonesGestion=(accion,label='Guardar')=>`<div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end"><button class="btn-secondary" style="padding:10px" onclick="cerrarGestion()">Cancelar</button><button class="btn-primary" style="padding:10px" onclick="${accion}">${label}</button></div>`;
         const nombresNivel={pedidos:'Pedidos / caja',consulta:'Consulta',gestion:'Gestión',personalizado:'Personalizado'};
         function renderUsuarios(){
@@ -2068,22 +2068,35 @@
                 const b=document.createElement('button');b.textContent='Editar / vincular';b.className='btn-secondary';b.onclick=()=>modalUsuario(u.id);tr.insertCell().append(b);
             }
         }
-        let perfilEditando=null;
+        let perfilEditando=null, creandoCuenta=false;
         function modalUsuario(id=null){
-            if(!sesionAdministrador)return;perfilEditando=id;
+            if(!sesionAdministrador||guardandoNube||creandoCuenta)return;perfilEditando=id;
             const u=listaUsuarios().find(x=>x.id===id)||{};
-            abrirGestion('Usuario Firebase',`<p>Cree primero la cuenta en Firebase Authentication y copie su UID. No introduzca contraseñas aquí.</p><label>Nombre</label><input id="u-nombre" value="${escLocal(u.usuario||'')}"><label>UID Firebase</label><input id="u-uid" value="${escLocal(u.uid||'')}"><label><input type="checkbox" id="u-activo" ${u.activo?'checked':''}> Activo</label><label><input type="checkbox" id="u-pedidos" ${u.modulos?.includes('pedidos')?'checked':''}> Pedidos</label><label><input type="checkbox" id="u-clientes" ${u.modulos?.includes('clientes')?'checked':''}> Clientes</label>${botonesGestion('guardarPerfilFirebase()')}`);
+            abrirGestion('Usuario Firebase',`<label>Nombre</label><input id="u-nombre" value="${escLocal(u.usuario||'')}">${u.uid?`<p>Cuenta vinculada. Puede editar sus permisos y estado.</p><input type="hidden" id="u-uid" value="${escLocal(u.uid)}">`:`<label>Correo electrónico</label><input id="u-correo" type="email" autocomplete="off"><label>Contraseña (mínimo 6 caracteres)</label><input id="u-clave" type="password" autocomplete="new-password"><label><input type="checkbox" id="u-existente"> Vincular cuenta ya creada (si conoce su correo y contraseña)</label><input type="hidden" id="u-uid" value="">`}<label><input type="checkbox" id="u-activo" ${u.activo||!u.uid?'checked':''}> Activo</label><label><input type="checkbox" id="u-pedidos" ${u.modulos?.includes('pedidos')||!u.uid?'checked':''}> Pedidos</label><label><input type="checkbox" id="u-clientes" ${u.modulos?.includes('clientes')||!u.uid?'checked':''}> Clientes</label>${botonesGestion('guardarPerfilFirebase()')}`);
         }
         async function guardarPerfilFirebase(){
-            if(!sesionAdministrador)return;
-            const usuario=$l('u-nombre').value.trim(),uid=$l('u-uid').value.trim(),activo=$l('u-activo').checked;
+            if(!sesionAdministrador||guardandoNube||creandoCuenta||escrituraBloqueada||!window.calidadCloud.esAdmin())return;
+            const usuario=$l('u-nombre').value.trim(),activo=$l('u-activo').checked;
+            let uid=$l('u-uid').value.trim();
             const modulos=['pedidos','clientes'].filter(m=>$l('u-'+m).checked);
-            if(!usuario||!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||uid===window.calidadCloud.adminUid||activo&&!modulos.length)return alert('Revise nombre, UID y permisos.');
-            if(listaUsuarios().some(u=>u.id!==perfilEditando&&u.uid===uid))return alert('UID ya vinculado.');
             const id=perfilEditando||idNubeNumerico(listaUsuarios());
+            if(!usuario||activo&&!modulos.length)return alert('Revise nombre y permisos.');
+            if(!uid){
+                const correo=$l('u-correo').value.trim(),clave=$l('u-clave').value,existente=$l('u-existente').checked;
+                if(!$l('u-correo').checkValidity()||!correo||clave.length<6)return alert('Ingrese un correo válido y una contraseña de al menos 6 caracteres.');
+                creandoCuenta=true;guardandoNube=true;$l('nube-ocupada').classList.remove('hidden');
+                try{
+                    uid=await window.calidadCloud.crearCuentaEmpleado(correo,clave,existente);
+                    $l('u-uid').value=uid;$l('u-clave').value='';
+                }catch(e){alert('No se pudo crear o vincular la cuenta: '+(e.code||e.message)+'. Si la cuenta ya existe, marque Vincular cuenta ya creada y use sus credenciales.');return;}
+                finally{creandoCuenta=false;guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
+            }
+            if(!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||uid===window.calidadCloud.adminUid)return alert('Cuenta no válida para empleado.');
+            if(listaUsuarios().some(u=>u.id!==id&&u.uid===uid)){ $l('u-uid').value='';return alert('Esta cuenta ya está vinculada a otro perfil.'); }
             const u={id,usuario,uid,activo,modulos,nivel:'personalizado',pendienteAsignacion:false};
             const usuarios=perfilEditando?listaUsuarios().map(x=>x.id===id?u:x):[...listaUsuarios(),u];
             if(await guardarCandidato({...db,usuarios})){cerrarGestion();renderUsuarios();}
+            else alert('La cuenta de Authentication puede existir aunque el perfil no se haya guardado. Si necesita volver a ingresar, utilice Vincular cuenta ya creada con el mismo correo y contraseña. No cree otra cuenta.');
         }
         function cambiarClave(){alert('Gestione la contraseña en Firebase Authentication.');}
         function limpiarBaseDatosCompletamente(){alert('El borrado total está deshabilitado en producción.');}
@@ -2197,7 +2210,7 @@ async function iniciar(){
   const [a,b,f]=await Promise.all([import(sdk+'firebase-app.js'),import(sdk+'firebase-auth.js'),import(sdk+'firebase-firestore.js')]);
   const app=a.initializeApp(config,'calidad-produccion-v1'),auth=b.getAuth(app);await b.setPersistence(auth,b.inMemoryPersistence);
   const fs=f.getFirestore(app),raiz=f.doc(fs,...RUTA);
-  servicios={b,f,auth,fs,raiz};return servicios;
+  servicios={a,b,f,auth,fs,raiz};return servicios;
  })().catch(e=>{iniciando=null;throw e;});
  return iniciando;
 }
@@ -2285,8 +2298,24 @@ async function guardarEmpleado(d){
  revision++;baseEmpleado=structuredClone(d);
 }
 async function guardar(d){if(servicios?.auth.currentUser?.uid!==ADMIN)return guardarEmpleado(d);exigir(revision!==null&&documentosActuales!==null,'No existe una sesión de datos válida');await persistir(empaquetar(d),revision);}
+// Authentication secundaria en memoria: no sustituye la sesión principal.
+async function crearCuentaEmpleado(correo,clave,existente=false){
+ const {a,b,auth}=await iniciar();exigir(auth.currentUser?.uid===ADMIN,'Administrador no autenticado');
+ const secundaria=a.initializeApp(config,'calidad-alta-empleado-'+crypto.randomUUID());
+ let aux;
+ try{
+  aux=b.initializeAuth(secundaria,{persistence:b.inMemoryPersistence});
+  const cred=existente?await b.signInWithEmailAndPassword(aux,correo,clave):await b.createUserWithEmailAndPassword(aux,correo,clave);
+  exigir(auth.currentUser?.uid===ADMIN,'Sesión administrativa finalizada');
+  exigir(cred.user.uid!==ADMIN,'No se puede vincular al administrador principal');
+  return cred.user.uid;
+ }finally{
+  if(aux)try{await b.signOut(aux);}catch(e){console.warn('No se confirmó cierre de sesión auxiliar',e.code);}
+  try{await a.deleteApp(secundaria);}catch(e){console.warn('No se confirmó cierre de aplicación auxiliar',e.code);}
+ }
+}
 async function salir(){revision=null;documentosActuales=null;baseEmpleado=null;metaEmpleado=null;if(servicios)await servicios.b.signOut(servicios.auth);}
-window.calidadCloud={entrar,guardar,salir,leerRespaldo,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
+window.calidadCloud={entrar,guardar,salir,leerRespaldo,crearCuentaEmpleado,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
 })();
 
 </script>
