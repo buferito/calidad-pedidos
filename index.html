@@ -613,20 +613,26 @@
                             
                             <!-- DATOS DEL LOCAL -->
                             <div style="border: 1.5px solid var(--border); padding: 15px; border-radius: 8px; margin-bottom: 20px; background: #f9f9f9;">
-                                <h3 style="margin-top: 0; color: var(--dark);">🏪 Datos del Local (Impresión)</h3>
+                                <h3 style="margin-top: 0; color: var(--dark);">🏪 Datos del Local y logotipos</h3>
                                 <div class="form-row">
                                     <div class="form-group">
                                         <label>Nombre del Local:</label>
                                         <input type="text" id="input-store-name" placeholder="Ej: Panadería El Horno">
                                     </div>
                                     <div class="form-group">
-                                        <label>Logo del Local (PNG transparente):</label>
-                                        <input type="file" id="input-store-logo" accept="image/*">
+                                        <label for="input-store-logo">Logo de la página (PNG transparente):</label>
+                                        <input type="file" id="input-store-logo" accept="image/png,image/jpeg,image/webp">
+                                        <div id="preview-logo" style="margin-top:10px; background:#103a64; padding:8px; border-radius:6px; min-height:40px;"></div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="input-print-logo">Logo de impresión (tickets y pedidos):</label>
+                                        <input type="file" id="input-print-logo" accept="image/png,image/jpeg,image/webp">
+                                        <div id="preview-print-logo" style="margin-top:10px; background:#fff; padding:8px; border:1px solid var(--border); border-radius:6px; min-height:40px;"></div>
+                                        <small>Si no se configura, se conserva el logo anterior para impresión.</small>
                                     </div>
                                 </div>
                                 <div class="form-row"><div class="form-group"><label for="cfg-ruc">RUC</label><input id="cfg-ruc" type="text"></div><div class="form-group"><label for="cfg-razon">Razón social</label><input id="cfg-razon" type="text"></div><div class="form-group"><label for="cfg-direccion">Dirección</label><input id="cfg-direccion" type="text"></div><div class="form-group"><label for="cfg-telefono">Teléfono</label><input id="cfg-telefono" type="text"></div><div class="form-group"><label for="cfg-email">Correo electrónico</label><input id="cfg-email" type="text"></div></div>
                                 <button class="btn-primary" onclick="guardarDatosLocal()" style="padding: 10px 20px; font-size: 1rem; margin-top:10px;">Guardar Datos del Local</button>
-                                <div id="preview-logo" style="margin-top:10px; max-height:80px; overflow:hidden;"></div>
                             </div>
 
                             <div style="border: 1.5px solid var(--border); padding: 15px; border-radius: 8px; margin-bottom: 20px; background: #fff3e0;">
@@ -964,10 +970,13 @@
             const config = Object.fromEntries(["ruc","razon","direccion","telefono","email"].map(k=>[k,$l("cfg-"+k).value.trim()]));
             guardandoDatosLocal = true;
             const campoLogo = document.getElementById('input-store-logo');
+            const campoImpresion = document.getElementById('input-print-logo');
+            const archivoImpresion = campoImpresion.files[0];
             const name = document.getElementById('input-store-name').value;
             const file = campoLogo.files[0];
             const baseInicial = db;
             const logoInicial = db.storeLogo;
+            const impresionInicial = logoParaImpresion(db);
             try {
                 // Si no se elige otra imagen, reducir el logo anterior si ocupa demasiado.
                 let logo = logoInicial;
@@ -976,14 +985,16 @@
                 } else if (logo && logo.length > LIMITE_LOGO_LOCAL) {
                     logo = await optimizarLogoLocal(logo);
                 }
-                if (!sesionAdministrador || versionSesion !== sesion || db !== baseInicial || db.storeLogo !== logoInicial) {
+                const logoImpresion = archivoImpresion ? await optimizarLogoLocal(await leerLogoLocal(archivoImpresion)) : impresionInicial;
+                if (!sesionAdministrador || versionSesion !== sesion || db !== baseInicial || db.storeLogo !== logoInicial || logoParaImpresion(db) !== impresionInicial) {
                     throw new Error("Los datos del local cambiaron. Vuelva a intentar.");
                 }
                 const nombre = name.trim() !== "" ? name : db.storeName;
                 // Guardar de forma atómica: si falla, mantener todos los datos anteriores.
-                const candidato = { ...db, storeName: nombre, storeLogo: logo, config };
+                const candidato = { ...db, storeName: nombre, storeLogo: logo, storePrintLogo: logoImpresion, config };
                 if (!await guardarCandidato(candidato)) return;
                 campoLogo.value = "";
+                campoImpresion.value = "";
                 mostrarPreviewLogo();
                 alert("✅ Datos del local actualizados." + (logo ? " Logo optimizado: " + (logo.length * 2 / 1024).toFixed(1) + " KiB estimados." : ""));
             } catch (error) {
@@ -996,7 +1007,15 @@
             }
         }
 
+        function logoParaImpresion(datos) { return datos.storePrintLogo ?? datos.storeLogo ?? ""; }
+
         function mostrarPreviewLogo() {
+            const previewImpresion = document.getElementById("preview-print-logo");
+            const logoImpresion = logoParaImpresion(db);
+            previewImpresion.replaceChildren();
+            if (logoImpresion) {
+                const img = document.createElement("img"); img.src = logoImpresion; img.alt = "Logo de impresión"; img.style.cssText = "max-height:80px;max-width:100%;object-fit:contain"; previewImpresion.appendChild(img);
+            }
             const preview = document.getElementById("preview-logo");
             if(db.storeLogo) {
                 preview.innerHTML = `<img src="${db.storeLogo}" style="max-height:80px;">`;
@@ -1590,7 +1609,8 @@
             const area = document.getElementById("print-area");
             
             const storeName = db.storeName || "PANADERÍA EL HORNO";
-            const logoHtml = db.storeLogo ? `<img src="${db.storeLogo}" style="max-height: 80px; display: block; margin: 0 auto 5px auto;">` : "";
+            const logoImpresion = logoParaImpresion(db);
+            const logoHtml = logoImpresion ? `<img src="${logoImpresion}" style="max-height: 80px; display: block; margin: 0 auto 5px auto;">` : "";
             
             const strFEntrega = pedido.fechaEntrega ? new Date(pedido.fechaEntrega).toLocaleString('es-EC', { hourCycle: 'h23' }) : "No definida";
 
@@ -1658,7 +1678,7 @@
                 html = `
                     <div style="padding:20px;">
                         <div style="display:flex; align-items:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:15px;">
-                            ${db.storeLogo ? `<img src="${db.storeLogo}" style="max-height:80px; margin-right:15px;">` : ""}
+                            ${logoImpresion ? `<img src="${logoImpresion}" style="max-height:80px; margin-right:15px;">` : ""}
                             <div>
                                 <h1 style="margin:0;">${escLocal(storeName)}</h1>
                                 <p style="margin:0;">Ecuador - Ambato | <strong>Sucursal:</strong> ${escLocal(pedido.sucursal || "N/A")}</p>
@@ -2165,7 +2185,7 @@ function preparar(parsed){
  const completo=parsed.formato==='control_pedidos_completo_v1';
  const d=completo?parsed.datos:parsed;
  exigir(objeto(d),'No se encontró la sección datos');
- const permitidas=['productos','clientes','pedidos','categorias','categoriasGestionadas','storeName','storeLogo','config','adminAuth','claveAdmin','usuarios',...CAMPOS_LEGADO];
+ const permitidas=['productos','clientes','pedidos','categorias','categoriasGestionadas','storeName','storeLogo','storePrintLogo','config','adminAuth','claveAdmin','usuarios',...CAMPOS_LEGADO];
  for(const k of Object.keys(d))exigir(permitidas.includes(k),'Campo no reconocido en respaldo: '+k+'. No se enviará una copia parcial.');
  for(const k of ['productos','clientes','pedidos'])validarRegistros(d[k],k);
  for(const p of d.productos){exigir(typeof p.nombre==='string'&&typeof p.categoria==='string'&&Number.isFinite(p.precio)&&p.precio>=0,'Producto inválido: '+p.id);if(p.imagenProducto)exigir(typeof p.imagenProducto==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.imagenProducto),'Imagen inválida: '+p.id);}
@@ -2174,6 +2194,7 @@ function preparar(parsed){
  exigir(d.categorias===undefined||(Array.isArray(d.categorias)&&d.categorias.every(c=>typeof c==='string'&&c.trim()&&normal(c)!=='todas')),'Categorías inválidas');
  exigir(d.storeName===undefined||typeof d.storeName==='string','Nombre de local inválido');
  exigir(d.storeLogo===undefined||typeof d.storeLogo==='string','Logo inválido');
+ exigir(d.storePrintLogo===undefined||typeof d.storePrintLogo==='string'&&(!d.storePrintLogo||/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(d.storePrintLogo)),'Logo de impresión inválido');
  exigir(d.config===undefined||objeto(d.config),'Configuración inválida');
  const usuarios=completo?parsed.usuarios:(d.usuarios||[]);validarRegistros(usuarios,'usuarios');
  const perfiles=usuarios.map(u=>{
@@ -2189,7 +2210,7 @@ function preparar(parsed){
  });
  exigir(new Set(perfiles.filter(u=>u.uid).map(u=>u.uid)).size===perfiles.filter(u=>u.uid).length,"UID duplicado");
  const cats=[...new Set([...(d.categoriasGestionadas===true&&Array.isArray(d.categorias)?[]:['Panadería','Pastelería','Otros']),...(d.categorias||[]),...d.productos.map(p=>p.categoria)])].filter(c=>typeof c==='string'&&c.trim()&&c!=='Todas');
- const configuracion=Object.fromEntries(['storeName','storeLogo','config','categorias','categoriasGestionadas'].filter(k=>Object.hasOwn(d,k)).map(k=>[k,d[k]]));
+ const configuracion=Object.fromEntries(['storeName','storeLogo','storePrintLogo','config','categorias','categoriasGestionadas'].filter(k=>Object.hasOwn(d,k)).map(k=>[k,d[k]]));
  const documentos=[];const agregar=(coleccion,id,dato,orden)=>{revisarValor(dato);const contenido={orden,dato};exigir(bytes(contenido)<=MAX_DOC_BYTES,'Documento demasiado grande: '+coleccion+'/'+id);documentos.push({coleccion,id:idDoc(id),contenido});};
  for(const k of ['productos','clientes','pedidos'])d[k].forEach((x,i)=>agregar(k,x.id,x,i));
  cats.forEach((nombre,i)=>agregar('categorias',String(i),{nombre},i));agregar('configuracion','local',configuracion,0);perfiles.forEach((x,i)=>agregar('perfiles',x.id,x,i));
@@ -2209,6 +2230,7 @@ let servicios=null,iniciando=null,revision=null,documentosActuales=null;
 function revisarDatos(d){
  for(const k of ['productos','clientes','pedidos'])for(const x of d[k]) exigir(/^[A-Za-z0-9_-]{1,120}$/.test(x.id),'Identificador incompatible en '+k);
  exigir(!d.storeLogo||/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(d.storeLogo),'Formato de logo no válido');
+ exigir(d.storePrintLogo===undefined||typeof d.storePrintLogo==='string'&&(!d.storePrintLogo||/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(d.storePrintLogo)),'Formato de logo de impresión no válido');
  for(const p of d.productos) if(p.imagenProducto) exigir(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.imagenProducto),'Imagen no válida');
  return d;
 }
