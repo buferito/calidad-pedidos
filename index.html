@@ -1,0 +1,2237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Pedidos - Panadería & Pastelería TOUCH</title>
+    <style>
+        :root {
+            --bg-main: #e8eaed;
+            --surface: #ffffff;
+            --primary: #d32f2f;
+            --primary-hover: #b71c1c;
+            --dark: #212121;
+            --text-muted: #666666;
+            --border: #b0bec5;
+            --success: #2e7d32;
+            --warning: #f57c00;
+            
+            /* Colores POS Fotografía 2 */
+            --pos-blue-header: #3b73b9;
+            --pos-grey-bg: #d4d4d4;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--dark);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        button {
+            border-radius: 6px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        button:active { transform: scale(0.96); }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-secondary { background-color: #e0e0e0; color: var(--dark); border: 1px solid #ccc; }
+        .btn-danger { background-color: #c62828; color: white; }
+        .btn-success { background-color: var(--success); color: white; }
+
+        .page { 
+            padding: 6px; 
+            width: 100vw; 
+            height: 100vh; 
+        }
+        
+        .hidden { display: none !important; }
+
+        /* --- GRILLA PRINCIPAL 2 COLUMNAS --- */
+        .admin-layout {
+            display: grid;
+            grid-template-columns: 40% 60%;
+            gap: 8px;
+            height: 100%;
+        }
+
+        /* --- PANEL IZQUIERDO (Tabla + Menú / Teclado) --- */
+        .pos-left {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .pos-cart-area {
+            flex: 1;
+            background: var(--surface);
+            border: 2px solid var(--pos-blue-header);
+            border-radius: 6px;
+            overflow-y: auto;
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+        #tbl-carrito th {
+            position: sticky;
+            top: 0;
+            background-color: var(--pos-blue-header);
+            color: white;
+            padding: 8px 6px;
+            text-align: center;
+            border: 1px solid #28548a;
+            z-index: 10;
+            font-size: 0.9rem;
+        }
+        #tbl-carrito td { 
+            padding: 8px 6px; 
+            border-bottom: 1px solid var(--border); 
+            border-right: 1px solid var(--border);
+            text-align: center;
+        }
+        
+        .pos-bottom-left {
+            height: 240px;
+            background: var(--pos-grey-bg);
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 8px;
+        }
+
+        .admin-nav {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 4px;
+            background: transparent;
+            overflow-y: auto;
+        }
+        .admin-nav-btn {
+            background: #fdfdfd;
+            border: 1px solid #aaa;
+            color: var(--dark);
+            text-align: left;
+            padding: 8px 10px;
+            font-size: 0.88rem;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            border-radius: 4px;
+        }
+        .admin-nav-btn.active {
+            background: #c8e6c9;
+            color: #1b5e20;
+            border: 2px solid #81c784;
+            font-weight: bold;
+        }
+
+        .pos-keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+        }
+        .kp-btn {
+            background: linear-gradient(to bottom, #f5fcf5, #dcedc8);
+            border: 1px solid #9ccc65;
+            border-radius: 4px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #2e7d32;
+            box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0,0,0,0.15);
+        }
+
+        /* --- PANEL DERECHO (GRILLA TOUCH DE PRODUCTOS) --- */
+        .admin-content {
+            height: 100%;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .tab-section {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Barra de Cliente y Cantidad */
+        .pos-top-bar {
+            background: #f0f3f8;
+            padding: 8px 12px;
+            border-bottom: 2px solid var(--border);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .pos-top-bar label {
+            font-weight: bold;
+            font-size: 0.85rem;
+            color: var(--pos-blue-header);
+        }
+
+        .pos-top-bar select, .pos-top-bar input {
+            padding: 6px 10px;
+            border: 1.5px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        /* Selector de Categorías */
+        .category-bar {
+            display: flex;
+            gap: 6px;
+            padding: 6px 10px;
+            background: #e1e8f0;
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .cat-tab-btn {
+            padding: 8px 14px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            background: #ffffff;
+            color: #333;
+            border: 1px solid #b0bec5;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .cat-tab-btn.active {
+            background: var(--pos-blue-header);
+            color: white;
+            border-color: #28548a;
+        }
+
+        /* Grilla de Botones de Productos */
+        .pos-products-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+            grid-auto-rows: 90px;
+            gap: 8px;
+            padding: 10px;
+            overflow-y: auto;
+            background: #f9f9f9;
+        }
+
+        .prod-touch-btn {
+            border-radius: 6px;
+            border: 1.5px solid rgba(0,0,0,0.15);
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .prod-touch-btn .p-name {
+            font-size: 0.88rem;
+            font-weight: 800;
+            line-height: 1.1;
+            text-transform: uppercase;
+            color: #111;
+        }
+
+        .prod-touch-btn .p-price {
+            font-size: 0.95rem;
+            font-weight: bold;
+            background: rgba(255,255,255,0.85);
+            padding: 2px 8px;
+            border-radius: 10px;
+            color: #000;
+        }
+
+        /* Colores dinámicos estilo POS */
+        .bg-panaderia { background-color: #ffe082; }
+        .bg-pasteleria { background-color: #f8bbd0; }
+        .bg-otros { background-color: #80deea; }
+
+        /* Bloque Total Inferior */
+        .total-block {
+            margin-top: auto;
+            background: #e0e0e0;
+            padding: 8px 15px;
+            border-top: 2px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .total-text {
+            font-size: 2.8rem;
+            font-weight: bold;
+            background: white;
+            padding: 4px 24px;
+            border: 2px solid #888;
+            border-radius: 6px;
+            color: var(--dark);
+        }
+
+        /* Formularios y Modal */
+        .panel-card { padding: 15px; }
+        .form-group { margin-bottom: 12px; display: flex; flex-direction: column; }
+        .form-group label { font-weight: bold; font-size: 0.9rem; margin-bottom: 4px; color: var(--pos-blue-header); }
+        .form-group input, .form-group select { padding: 10px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 1rem; }
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+        .foto-producto-catalogo { display:block; width:100%; height:80px; object-fit:contain; background:#fff; }
+        .foto-producto-mini { display:inline-block; width:48px; height:48px; object-fit:contain; vertical-align:middle; margin-right:8px; }
+        #prod-imagen-preview, #pedido-producto-imagen { display:block; width:160px; height:100px; object-fit:contain; background:#fff; border:1px solid var(--border); border-radius:6px; margin:8px 0; }
+        #pedido-producto-imagen { margin:8px auto; }
+
+        #tbl-historial th, #tbl-productos th, #tbl-clientes th { background-color: var(--pos-blue-header); color: white; padding: 8px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--surface); padding: 15px; border: 1.5px solid var(--border); text-align: center; border-radius: 6px; }
+        .kpi-value { font-size: 1.8rem; font-weight: bold; color: var(--primary); }
+        
+        .progress-container { width: 100%; background-color: #eee; height: 10px; overflow: hidden; margin-top: 4px; }
+        .progress-fill { height: 100%; background-color: var(--primary); }
+        .progress-fill.pasteleria { background-color: var(--success); }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: var(--surface); padding: 25px; border-radius: 10px; text-align: center; width: 90%; max-width: 450px; }
+        
+        #print-area { display: none; }
+        
+        /* OPTIMIZACIÓN IMPRESORA TÉRMICA */
+        @media print {
+            @page { margin: 0; }
+            body > *:not(#print-area) { display: none !important; }
+            #print-area { display: block !important; position: absolute; left: 0; top: 0; }
+            
+            body.print-ticket { margin: 0; padding: 0; background: #fff; }
+            body.print-ticket #print-area { 
+                width: 76mm; 
+                padding: 2mm; 
+                font-family: 'Courier New', Courier, monospace; 
+                font-size: 12px; 
+                color: #000; 
+            }
+            body.print-ticket #print-area table { width: 100%; border-collapse: collapse; margin-top: 8px; margin-bottom: 8px; }
+            body.print-ticket #print-area th { border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 4px 0; font-size: 14px; }
+            body.print-ticket #print-area td { padding: 4px 0; vertical-align: top; border-bottom: none; font-size: 16px; }
+            body.print-ticket #print-area th.col-cant, body.print-ticket #print-area td.col-cant { width: 15%; text-align: center; }
+            body.print-ticket #print-area th.col-desc, body.print-ticket #print-area td.col-desc { width: 55%; text-align: left; }
+            body.print-ticket #print-area th.col-total, body.print-ticket #print-area td.col-total { width: 30%; text-align: right; }
+            
+            body.print-normal #print-area { width: 100%; max-width: 800px; font-family: sans-serif; font-size: 14px; color: #000; }
+        }
+
+        /* Menús de módulos: independientes del diseño táctil de pedidos. */
+        @media screen {
+            .page.vista-modulos { display: grid; grid-template-columns: minmax(190px, 22%) minmax(0, 1fr); gap: 0; padding: 0; background: #f2f5fa; }
+            .vista-modulos .admin-layout { grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; padding: 20px; }
+            .vista-modulos .pos-left { display: none; }
+            .vista-modulos .admin-content { min-width: 0; min-height: 0; border: 1px solid #d3deed; border-radius: 12px; }
+            .menu-lateral { min-width: 0; overflow-y: auto; background: linear-gradient(160deg, #0c2949, #104f8c); color: white; padding: 16px 8px; }
+            .menu-marca { text-align: center; padding: 0 8px 18px; overflow-wrap: anywhere; line-height: 1.5; }
+            .menu-marca strong { display: block; font-size: 1.05rem; }
+            .menu-marca span { display: block; font-size: .85rem; }
+            .menu-marca #menu-nombre-local { font-weight: bold; margin-top: 6px; }
+            .menu-lateral nav { display: grid; gap: 6px; }
+            .menu-lateral button { width: 100%; text-align: left; padding: 12px 10px; background: rgba(255,255,255,.07); color: white; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; }
+            .menu-lateral button.active { background: white; color: #103e6d; }
+            .menu-logo { display: block; width: auto; max-width: 88%; max-height: 220px; object-fit: contain; margin: 24px auto 0; }
+            .menu-inicio { min-width: 0; min-height: 0; overflow: auto; padding: 20px 22px; color: #172033; }
+            .menu-inicio h1 { margin: 0 0 20px; font-size: 1.65rem; }
+            .menu-panel { background: white; border: 1px solid #d3deed; border-radius: 12px; padding: 16px; box-shadow: 0 3px 12px rgba(20,43,70,.04); }
+            .menu-panel-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+            .menu-panel-cabecera h2 { font-size: 1.1rem; margin: 0; }
+            .menu-salir { background: white; border: 1px solid #d3deed; padding: 10px 14px; color: #111827; border-radius: 8px; }
+            .menu-tarjetas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+            .menu-tarjetas button { min-height: 72px; padding: 12px; background: linear-gradient(120deg, #155ca3, #0c3c70); color: white; border: 1px solid #1c61a6; border-radius: 11px; box-shadow: 0 3px 8px rgba(20,43,70,.10); font-size: .95rem; }
+            .menu-tarjetas button:hover { background: #104a84; }
+            @media (max-width: 850px) { .menu-tarjetas { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+            @media (max-width: 560px) {
+                .page.vista-modulos { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
+                .menu-lateral { padding: 8px; }
+                .menu-marca { padding-bottom: 8px; }
+                .menu-lateral nav { grid-template-columns: repeat(2, minmax(0,1fr)); }
+                .menu-logo { display: none; }
+                .menu-inicio, .vista-modulos .admin-layout { padding: 12px; }
+                .menu-tarjetas { grid-template-columns: minmax(0,1fr); }
+                .menu-panel { padding: 12px; }
+            }
+        }
+        @media screen {
+            .page.vista-pedidos { display:grid; grid-template-columns:minmax(170px,18%) minmax(0,1fr); gap:0; padding:0; background:#f2f5fa; }
+            .vista-pedidos .admin-layout { grid-template-columns:minmax(0,1fr) minmax(300px,34%); padding:16px; min-width:0; min-height:0; overflow:auto; align-items:start; }
+            .vista-pedidos .admin-content { grid-column:1; grid-row:1; min-width:0; min-height:0; height:auto; border:1px solid #d3deed; border-radius:12px; }
+            .vista-pedidos .pos-left { grid-column:2; grid-row:1; min-width:0; height:auto; background:#fff; border:1px solid #d3deed; border-radius:12px; padding:10px; }
+            .vista-pedidos.pedido-sin-cliente .admin-layout { grid-template-columns:minmax(0,1fr); }
+            .vista-pedidos.pedido-sin-cliente .pos-left { display:none; }
+            .vista-pedidos .pos-bottom-left { display:none; }
+            .vista-pedidos .pos-cart-area { max-height:55vh; border:0; }
+            .vista-pedidos #tbl-carrito { font-size:12px; }
+            .vista-pedidos #tbl-carrito th { font-size:11px; }
+            .vista-pedidos #tbl-carrito td { padding:9px 4px; }
+            .pedido-titulo { background:#0a1854; color:white; font-weight:800; padding:12px; text-align:center; }
+            .pedido-inicio { padding:26px 18px; text-align:center; background:#f8fbff; }
+            .pedido-inicio h3 { color:#172033; margin:0 0 8px; }
+            .pedido-inicio .form-group { max-width:650px; margin:14px auto; text-align:left; }
+            .pedido-inicio button,.pedido-barra button,.pedido-acciones button { padding:10px 14px; }
+            .pedido-resultados { max-height:200px; overflow:auto; background:#fff; border-radius:6px; }
+            .pedido-resultados button { display:block; width:100%; background:#fff; border-bottom:1px solid #d3deed; text-align:left; color:#172033; }
+            .pedido-resultados button:hover { background:#eaf3ff; }
+            .pedido-barra { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:10px 12px; background:#ecf6ff; }
+            .pedido-barra strong { overflow-wrap:anywhere; }
+            .vista-pedidos .pos-products-grid { grid-auto-rows:minmax(140px,auto); grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); overflow:visible; }
+            .vista-pedidos .prod-touch-btn { padding:0; background:#fff; overflow:hidden; justify-content:start; border:1px solid #d0dbe7; }
+            .pedido-producto-icono { width:100%; padding:12px; font-size:34px; background:#e7f3ff; }
+            .vista-pedidos .p-name { padding:8px 4px 0; overflow-wrap:anywhere; }
+            .vista-pedidos .p-price { margin:6px 0; color:#0b653f; }
+            .pedido-acciones { display:grid; gap:8px; padding:10px 4px 0; }
+            .pedido-total { display:flex; justify-content:space-between; align-items:center; font-size:1.25rem; font-weight:bold; }
+            .pedido-qty { padding:4px 7px; background:#e9eef6; border:1px solid #d0d5dd; }
+            .modal-content.acceso-amplio { max-width:590px; text-align:left; max-height:92vh; overflow:auto; }
+            #modal-clave { z-index:1100; }
+            .permisos-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+            .permisos-grid label { display:flex; align-items:center; gap:6px; }
+            #sub-usuarios { overflow:auto; flex:1; }
+            #tbl-usuarios th,#tbl-usuarios td { padding:8px; border-bottom:1px solid #d6dde8; text-align:left; }
+            #tbl-usuarios th { background:#f0f3f8; }
+            @media (max-width:1050px) { .vista-pedidos .admin-layout { grid-template-columns:minmax(0,1fr); } .vista-pedidos .pos-left { grid-column:1; grid-row:2; } .vista-pedidos .pos-cart-area { max-height: none; } }
+            @media (max-width:650px) { .page.vista-pedidos { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); } .vista-pedidos .menu-lateral { padding:8px; } .vista-pedidos .menu-marca { padding-bottom:8px; } .vista-pedidos .menu-lateral nav { grid-template-columns:repeat(2,minmax(0,1fr)); } .vista-pedidos .menu-logo { display:none; } .vista-pedidos .admin-layout { padding:10px; } }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="page vista-modulos" id="aplicativo" style="visibility:hidden">
+        <aside id="menu-lateral" class="menu-lateral">
+            <div class="menu-marca">
+                <strong>Control de Pedidos</strong>
+                <span>Panadería y Pastelería</span><span style="color:#ffdf87;font-weight:bold">FIRESTORE · PRODUCCIÓN</span>
+                <span id="menu-nombre-local"></span>
+            </div>
+            <nav aria-label="Navegación principal">
+                <button id="menu-btn-nuevo-pedido" data-modulo="pedidos" onclick="cambiarPestana('nuevo-pedido')">📝 Pedidos</button>
+                <button id="menu-btn-clientes" data-modulo="clientes" onclick="cambiarPestana('clientes')">👥 Clientes</button>
+                <button id="menu-btn-productos" data-modulo="productos" onclick="cambiarPestana('productos')">📦 Productos</button>
+                <button id="menu-btn-inicio" class="active" onclick="mostrarInicioModulos()">👤 Mis módulos</button>
+                <button id="menu-btn-acceso" onclick="cerrarSesionLocal()">Cerrar sesión</button>
+            </nav>
+            <img id="menu-logo-local" class="menu-logo hidden" alt="Logotipo del negocio">
+        </aside>
+        <section id="menu-inicio" class="menu-inicio" aria-labelledby="menu-titulo">
+            <h1 id="menu-titulo">👤 Mis módulos</h1>
+            <div class="menu-panel">
+                <div class="menu-panel-cabecera">
+                    <h2 id="menu-subtitulo">Módulos autorizados</h2>
+                    <button id="menu-cerrar-admin" class="menu-salir" onclick="cerrarSesionLocal()">Cerrar sesión</button>
+                </div>
+                <div class="menu-tarjetas">
+                    <button data-modulo="pedidos" onclick="cambiarPestana('nuevo-pedido')">📝 Pedidos</button>
+                    <button data-modulo="clientes" onclick="cambiarPestana('clientes')">👥 Clientes</button>
+                    <button data-modulo="productos" onclick="cambiarPestana('productos')">📦 Productos</button>
+                    <button class="solo-administrador hidden" onclick="abrirModuloAdmin('historial')">📜 Historial de pedidos</button>
+                    <button data-modulo="dashboard" onclick="abrirModuloAdmin('dashboard')">📊 Dashboard</button>
+                    <button class="solo-administrador hidden" onclick="abrirModuloAdmin('usuarios')">👤 Usuarios y permisos</button>
+                    <button class="solo-administrador hidden" onclick="abrirModuloAdmin('respaldo')">⚙️ Respaldo y configuración</button>
+                </div>
+            </div>
+        </section>
+        <div class="admin-layout hidden" id="contenido-modulos">
+            
+            <!-- ====== PANEL IZQUIERDO ====== -->
+            <div class="pos-left">
+                
+                <div class="pedido-titulo">🛒 Pedido del cliente</div>
+                <!-- Tabla del Pedido / Ticket Actual -->
+                <div class="pos-cart-area">
+                    <table id="tbl-carrito">
+                        <thead>
+                            <tr>
+                                <th>Descripción</th>
+                                <th>Cant.</th>
+                                <th>Precio U.</th>
+                                <th>Subtotal</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Elementos cargados dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pedido-acciones">
+                    <div class="pedido-total"><span>Total pedido</span><span>$<span id="ped-total">0.00</span></span></div>
+                    <button class="btn-success" onclick="abrirModalCheckout()">🧾 Revisar y finalizar pedido</button>
+                    <button class="btn-secondary" onclick="cancelarPedidoGrafico()">Anular pedido</button>
+                </div>
+                <!-- Recuadro Gris Inferior (Menú Navegación + Teclado) -->
+                <div class="pos-bottom-left">
+                    <nav class="admin-nav">
+                        <button class="admin-nav-btn active" id="tab-btn-nuevo-pedido" data-modulo="pedidos" onclick="cambiarPestana('nuevo-pedido')">📝 PEDIDOS</button>
+                        <button class="admin-nav-btn" id="tab-btn-productos" data-modulo="productos" onclick="cambiarPestana('productos')">📦 PRODUCTOS</button>
+                        <button class="admin-nav-btn" id="tab-btn-clientes" data-modulo="clientes" onclick="cambiarPestana('clientes')">👥 CLIENTES</button>
+                        <button class="admin-nav-btn" id="tab-btn-administrador" onclick="abrirAdministrador()">🔒 ADMINISTRADOR</button>
+                        <button class="admin-nav-btn" id="tab-btn-inicio" onclick="mostrarInicioModulos()">👤 MIS MÓDULOS</button>
+                    </nav>
+                    
+                    <div class="pos-keypad">
+                        <button class="kp-btn" onmousedown="event.preventDefault()" onclick="teclado('7')">7</button>
+                        <button class="kp-btn" onmousedown="event.preventDefault()" onclick="teclado('8')">8</button>
+                        <button class="kp-btn" onmousedown="event.preventDefault()" onclick="teclado('9')">9</button>
+                        <button class="kp-btn" onmousedown="event.preventDefault()" onclick="teclado('4')">4</button>
+                        <button class="kp-btn" onmousedown="event.preventDefault()" onclick="teclado('5')">5</button>
+                        <button class="kp-btn" onmousedown="event.preventDefault()" onclick="teclado('6')">6</button>
+                        <button class="kp-btn" onmousedown="event.preventDefault()" onclick="teclado('1')">1</button>
+                        <button class="kp-btn" onmousedown="event.preventDefault()" onclick="teclado('2')">2</button>
+                        <button class="kp-btn" onmousedown="event.preventDefault()" onclick="teclado('3')">3</button>
+                        <button class="kp-btn" onmousedown="event.preventDefault()" onclick="teclado('0')">0</button>
+                        <button class="kp-btn" onmousedown="event.preventDefault()" onclick="teclado('.')">.</button>
+                        <button class="kp-btn" onmousedown="event.preventDefault()" onclick="teclado('*')" style="background: #ffcdd2; color: #c62828; border-color: #ef9a9a;">*</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====== PANEL DERECHO (MODO TOUCH CON GRILLA) ====== -->
+            <div class="admin-content">
+                
+                <!-- PESTAÑA: NUEVO PEDIDO / TICKET -->
+                <div id="tab-nuevo-pedido" class="tab-section">
+                    
+                    <div class="pedido-titulo">REGISTRO DE PEDIDOS</div>
+                    <div id="pedido-inicio" class="pedido-inicio">
+                        <h3>👤 Seleccione el cliente para iniciar el pedido</h3>
+                        <p>El cliente permanecerá activo hasta guardar o cancelar este pedido.</p>
+                        <div class="form-group">
+                            <label for="pedido-buscar-cliente">Buscar por nombre, razón social o cédula/RUC</label>
+                            <input id="pedido-buscar-cliente" type="search" placeholder="Escriba para buscar un cliente" autocomplete="off" oninput="buscarClientePedido()" onkeydown="if(event.key==='Enter'){event.preventDefault();document.querySelector('#pedido-resultados button')?.click()}">
+                            <div id="pedido-resultados" class="pedido-resultados"></div>
+                            <label for="ped-cliente" style="margin-top:10px">Cliente</label>
+                            <select id="ped-cliente" onchange="actualizarInfoCliente();limpiarBusquedaPedido()"></select>
+                        </div>
+                        <button class="btn-primary" onclick="iniciarPedidoGrafico()">Iniciar pedido</button>
+                        <button type="button" id="pedido-btn-nuevo-cliente" class="btn-secondary hidden" onclick="abrirClienteDesdePedido()">+ Nuevo cliente</button>
+                    </div>
+                    <input type="number" id="ped-cantidad" min="1" value="1" class="hidden">
+                    <select id="ped-producto" class="hidden"></select>
+                    <input type="number" id="ped-precio-unit" class="hidden" readonly>
+                    <div id="pedido-activo" class="hidden">
+                        <div class="pedido-barra"><div><small>Cliente activo</small><br><strong id="pedido-cliente-activo"></strong></div><button class="btn-secondary" onclick="cancelarPedidoGrafico(true)">Cambiar cliente</button></div>
+                        <div id="info-cliente-seleccionado" style="background:#fff;margin:8px 12px;padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:1rem;color:var(--dark);min-height:33px;"></div>
+                        <div class="category-bar" id="contenedor-categorias"></div>
+                        <div class="pos-products-grid" id="grid-productos"></div>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA: ADMINISTRADOR (Agrupa Dashboard, Historial y Respaldo/Clave) -->
+                <div id="tab-administrador" class="tab-section hidden">
+                    <!-- Menú Interno Administrador -->
+                    <div class="pos-top-bar" style="justify-content: flex-start; gap: 10px; background: #e1e8f0;">
+                        <button data-modulo="dashboard" id="btn-sub-dashboard" class="btn-primary" onclick="mostrarSubAdmin('dashboard')" style="padding: 8px 15px; border: 1px solid var(--border);">📊 Dashboard</button>
+                        <button id="btn-sub-historial" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('historial')" style="padding: 8px 15px; border: 1px solid var(--border);">📜 Historial de pedidos</button>
+                        <button id="btn-sub-respaldo" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('respaldo')" style="padding: 8px 15px; border: 1px solid var(--border);">⚙️ Respaldo y Config.</button>
+                        <button id="btn-sub-usuarios" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('usuarios')" style="padding:8px 15px;border:1px solid var(--border)">👤 Usuarios y permisos</button>
+                    </div>
+
+                    <!-- SUB-PESTAÑA: DASHBOARD -->
+                    <div id="sub-dashboard" class="sub-admin-section" style="overflow-y: auto; flex: 1;">
+                        <div class="panel-card">
+                            <div class="kpi-grid">
+                                <div class="kpi-card"><div class="kpi-label">Ingresos Totales</div><div id="kpi-ingresos-totales" class="kpi-value">$0.00</div></div>
+                                <div class="kpi-card"><div class="kpi-label">Pedidos Panadería</div><div id="kpi-ventas-panaderia" class="kpi-value" style="color: var(--primary);">$0.00</div></div>
+                                <div class="kpi-card"><div class="kpi-label">Pedidos Pastelería</div><div id="kpi-ventas-pasteleria" class="kpi-value" style="color: var(--success);">$0.00</div></div>
+                                <div class="kpi-card"><div class="kpi-label">Cant. Pedidos</div><div id="kpi-pedidos-count" class="kpi-value" style="color: var(--warning);">0</div></div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div style="border: 1px solid var(--border); padding: 15px; border-radius: 8px;">
+                                    <h3 style="margin-top:0;">🥐 Top Panadería</h3>
+                                    <div id="ranking-panaderia"></div>
+                                </div>
+                                <div style="border: 1px solid var(--border); padding: 15px; border-radius: 8px;">
+                                    <h3 style="margin-top:0;">🍰 Top Pastelería</h3>
+                                    <div id="ranking-pasteleria"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-PESTAÑA: HISTORIAL -->
+                    <div id="sub-historial" class="sub-admin-section hidden" style="overflow-y: auto; flex: 1;">
+                        <div class="panel-card">
+                            <h2 style="color: var(--pos-blue-header); margin-top: 0;">Historial de Pedidos Registrados</h2>
+                            <button class="btn-danger" onclick="eliminarTodasLasVentas()" style="padding: 8px 15px; margin-bottom: 12px;">🗑️ Eliminar todos los pedidos</button>
+                            <table id="tbl-historial">
+                                <thead>
+                                    <tr>
+                                        <th>N° Pedido</th>
+                                        <th>Fecha/Hora</th>
+                                        <th>Cliente</th>
+                                        <th>Artículos</th>
+                                        <th>Total</th>
+                                        <th style="text-align: right;">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="sub-usuarios" class="sub-admin-section hidden">
+                        <div class="panel-card"><div class="menu-panel-cabecera"><h2 style="margin:0;color:var(--pos-blue-header)">Usuarios y niveles de acceso</h2><button class="btn-primary" style="padding:10px" onclick="modalUsuario()" disabled title="Pendiente de la etapa de vendedores">+ Crear usuario</button></div>
+                        <p>Administrador principal autenticado por Firebase. Los perfiles importados se conservan sin acceso; la asignación de cuentas y permisos se realizará en la siguiente etapa.</p>
+                        <div style="overflow:auto"><table id="tbl-usuarios"><thead><tr><th>Usuario</th><th>Nivel</th><th>Módulos habilitados</th><th>Estado</th><th>Acciones</th></tr></thead><tbody></tbody></table></div></div>
+                    </div>
+                    <!-- SUB-PESTAÑA: RESPALDO Y CONFIG. -->
+                    <div id="sub-respaldo" class="sub-admin-section hidden" style="overflow-y: auto; flex: 1;">
+                        <div class="panel-card">
+                            <h2 style="color: var(--pos-blue-header); margin-top: 0;">Respaldo y Configuración</h2>
+                            
+                            <!-- DATOS DEL LOCAL -->
+                            <div style="border: 1.5px solid var(--border); padding: 15px; border-radius: 8px; margin-bottom: 20px; background: #f9f9f9;">
+                                <h3 style="margin-top: 0; color: var(--dark);">🏪 Datos del Local (Impresión)</h3>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Nombre del Local:</label>
+                                        <input type="text" id="input-store-name" placeholder="Ej: Panadería El Horno">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Logo del Local (PNG transparente):</label>
+                                        <input type="file" id="input-store-logo" accept="image/*">
+                                    </div>
+                                </div>
+                                <div class="form-row"><div class="form-group"><label for="cfg-ruc">RUC</label><input id="cfg-ruc" type="text"></div><div class="form-group"><label for="cfg-razon">Razón social</label><input id="cfg-razon" type="text"></div><div class="form-group"><label for="cfg-direccion">Dirección</label><input id="cfg-direccion" type="text"></div><div class="form-group"><label for="cfg-telefono">Teléfono</label><input id="cfg-telefono" type="text"></div><div class="form-group"><label for="cfg-email">Correo electrónico</label><input id="cfg-email" type="text"></div></div>
+                                <button class="btn-primary" onclick="guardarDatosLocal()" style="padding: 10px 20px; font-size: 1rem; margin-top:10px;">Guardar Datos del Local</button>
+                                <div id="preview-logo" style="margin-top:10px; max-height:80px; overflow:hidden;"></div>
+                            </div>
+
+                            <div style="border: 1.5px solid var(--border); padding: 15px; border-radius: 8px; margin-bottom: 20px; background: #fff3e0;">
+                                <h3 style="margin-top: 0; color: #e65100;">🔐 Cambio de Contraseña de Administrador</h3>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Contraseña actual:</label>
+                                        <input type="password" id="clv-actual">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Nueva contraseña (mín. 8 caracteres):</label>
+                                        <input type="password" id="clv-nueva">
+                                        <label style="margin-top:8px">Confirmar nueva contraseña:</label><input type="password" id="clv-confirmar">
+                                    </div>
+                                </div>
+                                <button class="btn-primary" onclick="cambiarClave()" disabled title="Gestionar en Firebase Authentication" style="background: #ef6c00;">Actualizar Clave</button>
+                            </div>
+
+                            <div style="border: 1.5px solid var(--border); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                                <h3 style="margin-top: 0; color: var(--dark);">💾 Respaldar Datos y Limpiar DB</h3>
+                                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 15px;">Descarga un respaldo de datos, configuración y perfiles sin contraseñas. Esta etapa utiliza exclusivamente una copia aislada de Firestore.</p>
+                                <button class="btn-primary" onclick="generarBackup()" style="margin-right: 10px;">⬇️ Descargar respaldo completo</button>
+                                <button class="btn-danger" onclick="limpiarBaseDatosCompletamente()" disabled title="No disponible en esta etapa de integración">🗑️ Eliminar datos del negocio</button>
+                            </div>
+
+                            <div style="border: 1.5px solid var(--border); padding: 15px; border-radius: 8px;">
+                                <h3 style="margin-top: 0; color: var(--dark);">⬆️ Restaurar Respaldo</h3>
+                                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 15px;">Carga un respaldo JSON. Solo reemplaza la copia de producción en Firestore; no cambia las cuentas de Authentication.</p>
+                                <div class="form-group">
+                                    <input type="file" id="file-restore" accept=".json">
+                                </div>
+                                <button class="btn-primary" onclick="cargarRespaldo()" style="background: var(--pos-blue-header);">Restaurar Base de Datos</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA: GESTIÓN DE PRODUCTOS -->
+                <div id="tab-productos" class="tab-section hidden" style="overflow-y: auto;">
+                    <div class="panel-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 15px;">
+                            <h2 style="color: var(--pos-blue-header); margin: 0;">Catálogo de Productos</h2>
+                            <button class="btn-primary" onclick="limpiarFormularioProducto()" style="padding: 8px 15px;">+ Nuevo Producto</button>
+                        </div>
+                        
+                        <div class="solo-administrador hidden" style="border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:15px; background:#f9f9f9;">
+                            <h3 style="margin:0 0 10px; color:var(--pos-blue-header);">Gestión de categorías</h3>
+                            <div style="display:flex; flex-wrap:wrap; align-items:end; gap:8px;">
+                                <div class="form-group" style="flex:1 1 200px; margin:0;">
+                                    <label for="prod-categoria-nueva">Nombre de la categoría</label>
+                                    <input id="prod-categoria-nueva" type="text" maxlength="80" placeholder="Ej: Galletas" onkeydown="if(event.key==='Enter'){event.preventDefault();crearCategoriaProducto();}">
+                                </div>
+                                <button type="button" class="btn-primary" style="padding:11px 15px;" onclick="crearCategoriaProducto()">+ Crear categoría</button>
+                            </div>
+                            <div style="overflow-x:auto; margin-top:12px;">
+                                <table id="tbl-categorias" style="text-align:left;">
+                                    <thead><tr><th style="padding:8px;background:var(--pos-blue-header);color:white;">Categoría</th><th style="padding:8px;background:var(--pos-blue-header);color:white;">Productos</th><th style="padding:8px;background:var(--pos-blue-header);color:white;text-align:right;">Acciones</th></tr></thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div id="prod-formulario-ancla"><div id="prod-formulario-contenido">
+                        <h3 id="prod-edicion-titulo" class="hidden" style="margin:0 0 12px;color:var(--pos-blue-header);overflow-wrap:anywhere;" aria-live="polite"></h3>
+                        <div class="form-row" id="prod-formulario">
+                            <input type="hidden" id="prod-id">
+                            <div class="form-group"><label>Categoría (Módulo)</label><select id="prod-categoria">
+                                <option value="Panadería">Panadería</option>
+                                <option value="Pastelería">Pastelería</option>
+                                <option value="Otros">Otros</option>
+                            </select></div>
+                            <div class="form-group"><label>Nombre del Producto</label><input type="text" id="prod-nombre"></div>
+                            <div class="form-group"><label>Precio de Venta ($)</label><input type="number" id="prod-precio" step="0.01"></div>
+                        </div>
+                        <div class="form-group">
+                            <label for="prod-imagen">Imagen del producto (opcional)</label>
+                            <input type="file" id="prod-imagen" accept="image/png,image/jpeg,image/webp" onchange="previsualizarImagenProducto()">
+                            <small style="color:var(--text-muted);margin-top:5px;">PNG, JPG o WebP. Se reduce automáticamente antes de guardarla en Firestore.</small>
+                            <img id="prod-imagen-preview" class="hidden" alt="Vista previa del producto">
+                            <button type="button" id="prod-imagen-quitar" class="btn-secondary hidden" style="padding:8px;align-self:flex-start;" onclick="quitarImagenProducto()">Quitar imagen</button>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button id="prod-guardar" class="btn-primary" onclick="guardarProducto()">Guardar Producto</button>
+                            <button type="button" id="prod-cancelar-edicion" class="btn-secondary hidden" style="padding:10px" onclick="cancelarEdicionProducto()">Cancelar</button>
+                        </div>
+                        </div></div>
+
+                        <h3 style="margin-top: 20px;">Listado de Productos</h3>
+                        <table id="tbl-productos">
+                            <thead><tr><th>ID</th><th>Categoría</th><th>Nombre</th><th>Precio</th><th style="text-align: right;">Acciones</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA: GESTIÓN DE CLIENTES -->
+                <div id="tab-clientes" class="tab-section hidden" style="overflow-y: auto;">
+                    <div class="panel-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 15px;">
+                            <h2 style="color: var(--pos-blue-header); margin: 0;">Directorio de Clientes</h2>
+                            <button class="btn-primary" onclick="limpiarFormularioCliente()" style="padding: 8px 15px;">+ Nuevo Cliente</button>
+                        </div>
+
+                        <div class="form-row">
+                            <input type="hidden" id="cli-id">
+                            <div class="form-group"><label>Cédula/RUC</label><input type="text" id="cli-cedula"></div>
+                            <div class="form-group"><label>Nombres / Razón Social</label><input type="text" id="cli-nombre"></div>
+                            <div class="form-group"><label>Dirección</label><input type="text" id="cli-direccion"></div>
+                            <div class="form-group"><label>Teléfono</label><input type="text" id="cli-telefono"></div>
+                        </div>
+                        <button class="btn-primary" onclick="guardarCliente()">Guardar Cliente</button>
+
+                        <h3 style="margin-top: 20px;">Directorio</h3>
+                        <table id="tbl-clientes">
+                            <thead><tr><th>Cédula/RUC</th><th>Nombre</th><th>Teléfono</th><th>Dirección</th><th style="text-align: right;">Acciones</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ====== MODALES ====== -->
+    <input type="file" id="foto-directa-producto" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="guardarFotoDirecta(this)">
+    <div id="modal-editar-producto" class="modal-overlay hidden" style="z-index:1050">
+        <div class="modal-content acceso-amplio" role="dialog" aria-modal="true" aria-labelledby="prod-edicion-titulo" style="width:94%;max-width:590px;max-height:90vh;overflow-y:auto;text-align:left;">
+            <div id="prod-edicion-destino"></div>
+        </div>
+    </div>
+
+    <!-- Alta de cliente desde Pedidos, sin cambiar de módulo -->
+    <div id="modal-cliente-pedido" class="modal-overlay hidden">
+        <div class="modal-content acceso-amplio" role="dialog" aria-modal="true" aria-labelledby="cliente-pedido-titulo">
+            <h3 id="cliente-pedido-titulo" style="color:var(--pos-blue-header);margin-top:0">Nuevo cliente</h3>
+            <form onsubmit="event.preventDefault();guardarClienteDesdePedido();">
+                <div class="form-group"><label for="pedido-cli-cedula">Cédula/RUC</label><input type="text" id="pedido-cli-cedula" required></div>
+                <div class="form-group"><label for="pedido-cli-nombre">Nombres / Razón Social</label><input type="text" id="pedido-cli-nombre" required></div>
+                <div class="form-group"><label for="pedido-cli-direccion">Dirección</label><input type="text" id="pedido-cli-direccion"></div>
+                <div class="form-group"><label for="pedido-cli-telefono">Teléfono</label><input type="text" id="pedido-cli-telefono"></div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;">
+                    <button type="button" class="btn-secondary" style="padding:10px" onclick="cerrarClienteDesdePedido()">Cancelar</button>
+                    <button type="submit" class="btn-primary" style="padding:10px">Guardar e iniciar pedido</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-clave" class="modal-overlay hidden">
+        <div class="modal-content acceso-amplio">
+            <h3 style="color:var(--pos-blue-header);margin-top:0">Ingreso al Control de Pedidos</h3>
+            <p id="aviso-login"></p>
+            <div class="form-group"><label for="login-usuario">Correo del administrador Firebase</label><input id="login-usuario" type="email" autocomplete="username"></div>
+            <div class="form-group"><label for="input-clave-admin">Contraseña</label><input type="password" id="input-clave-admin" autocomplete="current-password" onkeydown="if(event.key==='Enter')verificarClaveAdmin()"></div>
+            <div class="form-group"><label for="nube-respaldo-inicial">Respaldo JSON (solo para inicializar la primera vez)</label><input type="file" id="nube-respaldo-inicial" accept=".json,application/json"><small>Se creará una base de producción aislada de las pruebas.</small></div>
+            <button id="nube-ingresar" class="btn-primary" style="padding:10px 20px" onclick="verificarClaveAdmin()">Ingresar</button><p id="nube-estado" role="status"></p>
+        </div>
+    </div>
+    <div id="modal-gestion-local" class="modal-overlay hidden"><div class="modal-content acceso-amplio"><h3 id="gestion-titulo" style="color:var(--pos-blue-header);margin-top:0"></h3><div id="gestion-cuerpo"></div></div></div>
+    <div id="modal-producto-pedido" class="modal-overlay hidden"><div class="modal-content acceso-amplio"><h3 id="pedido-producto-nombre"></h3><img id="pedido-producto-imagen" class="hidden" alt="Imagen del producto"><p id="pedido-producto-cliente"></p><p>Precio unitario: <strong id="pedido-producto-precio"></strong></p><div class="form-group"><label for="pedido-producto-cantidad">Cantidad</label><div style="display:flex;align-items:center;gap:8px"><button class="pedido-qty" onclick="ajustarCantidadProducto(-1)">−</button><input id="pedido-producto-cantidad" type="number" min="1" step="1" inputmode="numeric" value="1" style="width:100px;text-align:center" oninput="totalProductoPedido()" onkeydown="if(['.',',','e','E','+','-'].includes(event.key))event.preventDefault();if(event.key==='Enter')agregarProductoGrafico()"><button class="pedido-qty" onclick="ajustarCantidadProducto(1)">+</button></div></div><h3 id="pedido-producto-total"></h3><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-secondary" style="padding:10px" onclick="cerrarProductoPedido()">Cancelar</button><button class="btn-success" style="padding:10px" onclick="agregarProductoGrafico()">Agregar al pedido</button></div></div></div>
+
+        <!-- Modal Checkout -->
+    <div id="modal-checkout" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 500px; text-align: left; max-height:92vh; overflow:auto;">
+            <h3 style="color: var(--pos-blue-header); margin-top: 0; text-align:center;">Detalles del Pedido</h3>
+            <p id="chk-resumen-pedido" style="padding:8px 10px;background:#ecf6ff;border-radius:6px;font-size:.9rem;font-weight:bold;overflow-wrap:anywhere"></p>
+            
+            <div class="form-row" style="margin-bottom: 10px;">
+                <div class="form-group">
+                    <label>Forma de pago:</label>
+                    <select id="chk-forma-pago">
+                        <option value="Transferencia bancaria">Transferencia</option>
+                        <option value="Pagos de una">De una</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Modalidad de pago:</label>
+                    <select id="chk-estado-pago" onchange="toggleAbono()">
+                        <option value="Pagado">Pago completo</option>
+                        <option value="Abono">Abono</option>
+                    </select>
+                </div>
+                <div class="form-group hidden" id="div-abono">
+                    <label>Monto del Abono ($):</label>
+                    <input type="number" id="chk-abono" min="0.01" step="0.01" value="0.00" oninput="actualizarSaldoCheckout()">
+                    <span id="chk-saldo" style="font-size: 0.9rem; font-weight: bold; margin-top: 5px;" aria-live="polite"></span>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 10px;">
+                <label>Sucursal de donde retira pedido:</label>
+                <select id="chk-sucursal">
+                    <option value="Los Shiris">Los Shiris</option>
+                    <option value="La Pradera">La Pradera</option>
+                </select>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 15px;">
+                <div class="form-group" style="flex: 1 1 150px; min-width: 0;">
+                    <label>Fecha del Pedido:</label>
+                    <input type="date" id="chk-fecha-pedido">
+                </div>
+                <div class="form-group" style="flex: 1 1 260px; min-width: 0;">
+                    <label>Fecha y Hora de Entrega:</label>
+                    <div style="display: flex; gap: 6px; align-items: center;">
+                        <input type="date" id="chk-fecha-entrega" aria-label="Fecha de entrega" style="flex: 1; min-width: 0;">
+                        <div role="group" aria-label="Hora de entrega (24 horas)" style="display: flex; align-items: center; gap: 2px; width: 100px; flex-shrink: 0; padding: 0 5px; border: 1.5px solid var(--border); border-radius: 6px; background: white;">
+                            <input type="text" id="chk-hora-entrega" inputmode="numeric" maxlength="2" placeholder="HH" aria-label="Hora (00 a 23)" autocomplete="off" style="width: 0; flex: 1; min-width: 0; text-align: center; border: 0; padding: 10px 0;" oninput="editarHoraEntrega(this, true)" onblur="this.value = normalizarParteHoraEntrega(this.value)">
+                            <span aria-hidden="true">:</span>
+                            <input type="text" id="chk-minuto-entrega" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Minutos (00 a 59)" autocomplete="off" style="width: 0; flex: 1; min-width: 0; text-align: center; border: 0; padding: 10px 0;" oninput="editarHoraEntrega(this, false)" onblur="this.value = normalizarParteHoraEntrega(this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn-secondary" onclick="cerrarModalCheckout()" style="padding: 10px 20px; font-size: 1rem; flex: 1;">Cancelar</button>
+                <button class="btn-primary" onclick="confirmarCheckout()" style="padding: 10px 20px; font-size: 1rem; flex: 1; background: var(--success);">Confirmar y Procesar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Opciones de Impresión (Reimpresión y Post-Proceso) -->
+    <div id="modal-imprimir" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3 style="color: var(--pos-blue-header); margin-top: 0;">Pedido Procesado</h3>
+            <p>¿Desea imprimir el ticket?</p>
+            <div style="display: flex; gap: 10px; justify-content: center; margin-bottom: 15px;">
+                <button id="btn-modal-ticket" class="btn-primary" style="padding: 15px 20px; flex: 1;">🧾 IMPRIMIR TICKET</button>
+            </div>
+            <button class="btn-secondary" onclick="cerrarModalImprimir()" style="padding: 10px 20px; width: 100%;">Cerrar (Sin Imprimir)</button>
+        </div>
+    </div>
+
+    <!-- Área de Impresión Oculta -->
+    <div id="print-area"></div>
+    <div id="nube-ocupada" class="modal-overlay hidden" style="z-index:3000" role="status"><div class="modal-content"><strong>Guardando y verificando en Firestore…</strong><p>No cierres esta página hasta recibir la confirmación.</p></div></div>
+
+    <script>
+        // ======= BASE DE DATOS LOCAL =======
+        let db = {productos:[],clientes:[],pedidos:[],storeName:'',storeLogo:'',usuarios:[],categorias:[],categoriasGestionadas:true};
+        let guardandoNube=false, escrituraBloqueada=false;
+        function estadoNube(texto){$l('nube-estado').textContent=texto;}
+        function idNubeNumerico(registros,prefijo=''){let n=Date.now();while(registros.some(x=>x.id===prefijo+n))n++;return prefijo+n;}
+        function vaciarDbNube(){db={productos:[],clientes:[],pedidos:[],storeName:'',storeLogo:'',usuarios:[],categorias:[],categoriasGestionadas:true};}
+        window.addEventListener('beforeunload',e=>{if(guardandoNube||autenticando){e.preventDefault();e.returnValue='';}});
+        for(const evento of ['click','keydown','submit','input','change']) document.addEventListener(evento,e=>{if(guardandoNube){e.preventDefault();e.stopImmediatePropagation();}},true);
+
+        let sesionAdministrador = false;
+        let usuarioActual = null, pedidoClienteActivo = null, productoSeleccionado = null, versionSesion = 0, autenticando = false;
+        const MODULOS_LOCAL = {pedidos:'Pedidos',clientes:'Clientes',productos:'Productos',dashboard:'Dashboard'};
+        const NIVELES_LOCAL = {pedidos:['pedidos','clientes'],consulta:['dashboard'],gestion:Object.keys(MODULOS_LOCAL),personalizado:[]};
+        const $l = id => document.getElementById(id);
+        const escLocal = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const nombreNormal = x => String(x).trim().toLocaleLowerCase('es');
+        const listaUsuarios = () => Array.isArray(db.usuarios) ? db.usuarios : [];
+        const adminLocal = () => ({usuario:'admin'});
+        function puedeModulo(m) { return sesionAdministrador || !!(usuarioActual && listaUsuarios().some(u=>u.id===usuarioActual.id && u.activo && u.modulos.includes(m))); }
+        function exigirModulo(m) { if(puedeModulo(m)) return true; alert('No tiene permiso para acceder a este módulo.'); return false; }
+        async function guardarCandidato(candidato) {
+            if(!sesionAdministrador||guardandoNube||escrituraBloqueada){alert('Guardado no disponible. Si hubo un error, vuelva a ingresar y revise los datos del servidor.');return false;}
+            guardandoNube=true;$l('nube-ocupada').classList.remove('hidden');
+            try {await window.calidadCloud.guardar(candidato); db=candidato;return true;}
+            catch(e){console.error(e);if(e.transaccionIniciada)escrituraBloqueada=true;alert('No se confirmó el guardado en Firestore: '+e.message+(escrituraBloqueada?'\nVuelva a ingresar y verifique el estado antes de repetir la operación.':'\nLos datos no se enviaron.'));return false;}
+            finally{guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
+        }
+
+        function moduloAdminValido(sub){return sub==='dashboard'?puedeModulo('dashboard'):sesionAdministrador&&['historial','respaldo','usuarios'].includes(sub);}
+        let carrito = [];
+        let idPedidoReciente = null;
+        let categoriaActiva = "Todas"; 
+        let teclandoCantidad = false; 
+
+        // Inicialización
+        document.addEventListener("DOMContentLoaded", () => {abrirAdministrador();});
+
+        function renderizarTodo() {
+            renderizarSelects();
+            renderizarCategoriasProducto();
+            renderizarFiltrosCategoria();
+            renderizarGridProductos();
+            renderizarTablaProductos();
+            renderizarTablaClientes();
+            actualizarInfoCliente();
+            calcularDashboard();
+            mostrarPreviewLogo(); 
+        }
+
+        // ======= GESTIÓN DE DATOS DEL LOCAL =======
+        // Limita el peso del logo sin modificar el resto de la base local.
+        const LIMITE_LOGO_LOCAL = 16000; // caracteres de la URL Base64 (~32 KiB en UTF-16)
+        let guardandoDatosLocal = false;
+
+        function leerLogoLocal(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+                reader.onabort = () => reject(new Error("Lectura de imagen cancelada."));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function optimizarLogoLocal(origen) {
+            return new Promise((resolve, reject) => {
+                const imagen = new Image();
+                imagen.onerror = () => reject(new Error("La imagen no se pudo abrir."));
+                imagen.onload = () => {
+                    try {
+                        if (!imagen.naturalWidth || !imagen.naturalHeight) throw new Error("Imagen sin dimensiones válidas.");
+                        const canvas = document.createElement("canvas");
+                        const ctx = canvas.getContext("2d");
+                        if (!ctx) throw new Error("No se pudo preparar la imagen.");
+                        const ladoOriginal = Math.max(imagen.naturalWidth, imagen.naturalHeight);
+                        for (const lado of [256, 192, 144, 96, 64, 48, 32]) {
+                            const escala = Math.min(1, lado / ladoOriginal);
+                            canvas.width = Math.max(1, Math.round(imagen.naturalWidth * escala));
+                            canvas.height = Math.max(1, Math.round(imagen.naturalHeight * escala));
+                            ctx.drawImage(imagen, 0, 0, canvas.width, canvas.height);
+                            // Conservar siempre PNG y su canal alfa, sin fondo artificial.
+                            const png = canvas.toDataURL("image/png");
+                            if (png.startsWith("data:image/png;base64,") && png.length <= LIMITE_LOGO_LOCAL) {
+                                resolve(png);
+                                return;
+                            }
+                        }
+                        throw new Error("No se pudo reducir el logo al tamaño permitido.");
+                    } catch (error) { reject(error); }
+                };
+                imagen.src = origen;
+            });
+        }
+
+        async function guardarDatosLocal() {
+            if (!sesionAdministrador || guardandoDatosLocal) return;
+            const sesion = versionSesion;
+            const config = Object.fromEntries(["ruc","razon","direccion","telefono","email"].map(k=>[k,$l("cfg-"+k).value.trim()]));
+            guardandoDatosLocal = true;
+            const campoLogo = document.getElementById('input-store-logo');
+            const name = document.getElementById('input-store-name').value;
+            const file = campoLogo.files[0];
+            const baseInicial = db;
+            const logoInicial = db.storeLogo;
+            try {
+                // Si no se elige otra imagen, reducir el logo anterior si ocupa demasiado.
+                let logo = logoInicial;
+                if (file) {
+                    logo = await optimizarLogoLocal(await leerLogoLocal(file));
+                } else if (logo && logo.length > LIMITE_LOGO_LOCAL) {
+                    logo = await optimizarLogoLocal(logo);
+                }
+                if (!sesionAdministrador || versionSesion !== sesion || db !== baseInicial || db.storeLogo !== logoInicial) {
+                    throw new Error("Los datos del local cambiaron. Vuelva a intentar.");
+                }
+                const nombre = name.trim() !== "" ? name : db.storeName;
+                // Guardar de forma atómica: si falla, mantener todos los datos anteriores.
+                const candidato = { ...db, storeName: nombre, storeLogo: logo, config };
+                if (!await guardarCandidato(candidato)) return;
+                campoLogo.value = "";
+                mostrarPreviewLogo();
+                alert("✅ Datos del local actualizados." + (logo ? " Logo optimizado: " + (logo.length * 2 / 1024).toFixed(1) + " KiB estimados." : ""));
+            } catch (error) {
+                console.error("Error al guardar los datos del local:", error);
+                alert(error && error.name === "QuotaExceededError"
+                    ? "No se pudieron preparar los datos del local. Genere un respaldo."
+                    : "No se pudieron guardar los datos del local. Los datos anteriores se conservaron. " + (error.message || ""));
+            } finally {
+                guardandoDatosLocal = false;
+            }
+        }
+
+        function mostrarPreviewLogo() {
+            const preview = document.getElementById("preview-logo");
+            if(db.storeLogo) {
+                preview.innerHTML = `<img src="${db.storeLogo}" style="max-height:80px;">`;
+            } else {
+                preview.innerHTML = "";
+            }
+            document.getElementById('input-store-name').value = db.storeName;
+            for (const k of ['ruc','razon','direccion','telefono','email']) $l('cfg-'+k).value=db.config?.[k]||'';
+            document.getElementById('menu-nombre-local').textContent = db.storeName;
+            const logoMenu = document.getElementById('menu-logo-local');
+            if (db.storeLogo) {
+                logoMenu.src = db.storeLogo;
+                logoMenu.classList.remove('hidden');
+            } else {
+                logoMenu.removeAttribute('src');
+                logoMenu.classList.add('hidden');
+            }
+        }
+
+        // ======= PESTAÑAS Y NAVEGACIÓN =======
+        function seleccionarMenuLateral(id) {
+            document.querySelectorAll('#menu-lateral nav button').forEach(btn => btn.classList.toggle('active', btn.id === 'menu-btn-' + id));
+        }
+
+        function actualizarMenuPorRol() {
+            $l('menu-titulo').textContent=sesionAdministrador?'🔒 Administrador':'👤 Mis módulos';
+            $l('menu-subtitulo').textContent=sesionAdministrador?'Administración':'Módulos autorizados · '+(usuarioActual?.usuario||'');
+            $l('menu-btn-inicio').textContent=sesionAdministrador?'🔒 Administrador':'👤 Mis módulos';
+            $l('menu-cerrar-admin').textContent=sesionAdministrador?'Cerrar sesión de administrador':'Cerrar sesión';
+            $l('menu-btn-acceso').textContent='Cerrar sesión';
+            document.querySelectorAll('.solo-administrador').forEach(b=>b.classList.toggle('hidden',!sesionAdministrador));
+            document.querySelectorAll('[data-modulo]').forEach(b=>b.classList.toggle('hidden',!puedeModulo(b.dataset.modulo)));
+            $l('pedido-btn-nuevo-cliente').classList.toggle('hidden',!puedeModulo('pedidos')||!puedeModulo('clientes'));
+        }
+        function mostrarInicioModulos() {
+            if(!sesionAdministrador&&!usuarioActual){abrirAdministrador();return;}
+            document.querySelectorAll('.tab-section,.sub-admin-section').forEach(sec=>sec.classList.add('hidden'));
+            $l('aplicativo').classList.remove('vista-pedidos');$l('aplicativo').classList.add('vista-modulos');
+            $l('menu-lateral').classList.remove('hidden');$l('menu-inicio').classList.remove('hidden');$l('contenido-modulos').classList.add('hidden');
+            actualizarMenuPorRol();seleccionarMenuLateral('inicio');
+        }
+        function cambiarPestana(idTab) {
+            if(idTab==='administrador'){abrirAdministrador();return;}
+            const m={'nuevo-pedido':'pedidos',productos:'productos',clientes:'clientes'}[idTab];
+            if(!m||!exigirModulo(m))return;
+            const esPedido=idTab==='nuevo-pedido';
+            $l('aplicativo').classList.toggle('vista-modulos',!esPedido);$l('aplicativo').classList.toggle('vista-pedidos',esPedido);
+            $l('menu-lateral').classList.remove('hidden');$l('menu-inicio').classList.add('hidden');$l('contenido-modulos').classList.remove('hidden');
+            document.querySelectorAll('.tab-section,.sub-admin-section').forEach(t=>t.classList.add('hidden'));
+            $l('tab-'+idTab).classList.remove('hidden');seleccionarMenuLateral(idTab);actualizarMenuPorRol();
+            if(esPedido){actualizarVistaPedido();renderizarGridProductos();}
+            if(idTab==='productos')actualizarVistaImagenProducto();
+        }
+        function abrirAdministrador() {
+            if(sesionAdministrador){mostrarInicioModulos();return;}
+            if(usuarioActual){cerrarSesionLocal();return;}
+            $l('aplicativo').style.visibility='hidden';
+            $l('login-usuario').value='';$l('input-clave-admin').value='';
+            $l('aviso-login').textContent='Entorno aislado de integración. Ingrese con la cuenta de administrador de Firebase.';
+            $l('modal-clave').classList.remove('hidden');$l('login-usuario').focus();
+        }
+        function cerrarModalClave(){if(sesionAdministrador||usuarioActual)$l('modal-clave').classList.add('hidden');}
+        async function verificarClaveAdmin() {
+            if(autenticando||sesionAdministrador||usuarioActual)return;autenticando=true;$l('nube-ingresar').disabled=true;
+            try {
+                const correo=$l('login-usuario').value.trim(),clave=$l('input-clave-admin').value;
+                if(!correo||!clave){alert('Ingrese correo y contraseña.');return;}
+                const archivo=$l('nube-respaldo-inicial').files[0];$l('input-clave-admin').value='';
+                estadoNube('Autenticando y consultando Firestore…');
+                db=await window.calidadCloud.entrar(correo,clave,archivo,estadoNube);
+                sesionAdministrador=true;escrituraBloqueada=false;versionSesion++;$l('nube-respaldo-inicial').value='';
+                renderizarTodo();renderizarHistorial();limpiarFormularioProducto();limpiarFormularioCliente();
+                cerrarModalClave();$l('aplicativo').style.visibility='';mostrarInicioModulos();estadoNube('');
+            }catch(e){sesionAdministrador=false;usuarioActual=null;vaciarDbNube();try{await window.calidadCloud?.salir();}catch(_){} estadoNube('Error: '+e.message);alert('No se pudo iniciar sesión: '+e.message);}
+            finally{autenticando=false;$l('nube-ingresar').disabled=false;}
+        }
+
+        function cerrarSesionAdministrador(){cerrarSesionLocal();}
+        async function cerrarSesionLocal(forzar=false){
+            if(guardandoNube||autenticando)return;
+            if(!forzar&&carrito.length&&!confirm('Hay un pedido sin guardar. ¿Cerrar sesión y descartarlo?'))return;
+            versionSesion++;sesionAdministrador=false;usuarioActual=null;restablecerPedidoGrafico();
+            for(const id of ['modal-checkout','modal-imprimir','modal-producto-pedido','modal-gestion-local'])$l(id).classList.add('hidden');
+            $l('gestion-cuerpo').innerHTML='';$l('prod-categoria-nueva').value='';$l('clv-actual').value='';$l('clv-nueva').value='';$l('clv-confirmar').value='';idPedidoReciente=null;
+            cerrarClienteDesdePedido(false);
+            cerrarEditorProducto();
+            $l("prod-imagen").value=""; imagenProductoQuitada=false; versionFormularioProducto++;
+            if(urlVistaProducto){URL.revokeObjectURL(urlVistaProducto);urlVistaProducto="";}
+            mostrarImagenProducto($l("prod-imagen-preview"), ""); $l("prod-imagen-quitar").classList.add("hidden");
+            $l('aplicativo').style.visibility='hidden';vaciarDbNube();renderizarTodo();renderizarHistorial();
+            try{await window.calidadCloud.salir();}catch(e){console.error(e);estadoNube('Error al cerrar sesión. Recargue la página.');}
+            abrirAdministrador();
+        }
+        function abrirModuloAdmin(sub){
+            if(!moduloAdminValido(sub)){alert('No tiene permiso para este módulo.');return;}
+            $l('aplicativo').classList.remove('vista-pedidos');$l('aplicativo').classList.add('vista-modulos');
+            $l('menu-lateral').classList.remove('hidden');$l('menu-inicio').classList.add('hidden');$l('contenido-modulos').classList.remove('hidden');
+            document.querySelectorAll('.tab-section').forEach(t=>t.classList.add('hidden'));$l('tab-administrador').classList.remove('hidden');seleccionarMenuLateral('inicio');mostrarSubAdmin(sub);
+        }
+        function mostrarSubAdmin(sub){
+            if(!moduloAdminValido(sub))return;
+            document.querySelectorAll('.sub-admin-section').forEach(sec=>sec.classList.add('hidden'));
+            $l('sub-'+sub).classList.remove('hidden');
+            for(const k of ['dashboard','historial','respaldo','usuarios']){$l('btn-sub-'+k).classList.toggle('btn-primary',k===sub);$l('btn-sub-'+k).classList.toggle('btn-secondary',k!==sub);}
+            actualizarMenuPorRol();if(sub==='dashboard')calcularDashboard();if(sub==='historial')renderizarHistorial();if(sub==='usuarios')renderUsuarios();
+        }
+        function limpiarBusquedaPedido(){$l('pedido-buscar-cliente').value='';$l('pedido-resultados').innerHTML='';}
+        function puedeCrearClienteDesdePedido(){
+            return puedeModulo('pedidos') && puedeModulo('clientes') && !pedidoClienteActivo && carrito.length===0 &&
+                $l('aplicativo').classList.contains('vista-pedidos') && !$l('tab-nuevo-pedido').classList.contains('hidden');
+        }
+        function abrirClienteDesdePedido(){
+            if(!puedeCrearClienteDesdePedido())return;
+            const modal=$l('modal-cliente-pedido');
+            modal.querySelector('form').reset();
+            // Aprovechar el texto de búsqueda sin asignar datos a otro cliente.
+            const q=$l('pedido-buscar-cliente').value.trim();
+            if(/^\d+$/.test(q))$l('pedido-cli-cedula').value=q;
+            else $l('pedido-cli-nombre').value=q;
+            modal.classList.remove('hidden');
+            $l('pedido-cli-cedula').focus();
+        }
+        function cerrarClienteDesdePedido(devolverFoco=true){
+            const modal=$l('modal-cliente-pedido');
+            modal.classList.add('hidden');
+            modal.querySelector('form').reset();
+            if(devolverFoco&&puedeCrearClienteDesdePedido())$l('pedido-btn-nuevo-cliente').focus();
+        }
+        async function guardarClienteDesdePedido(){
+            if(!puedeCrearClienteDesdePedido()||$l('modal-cliente-pedido').classList.contains('hidden'))return;
+            const cedula=$l('pedido-cli-cedula').value.trim(),nombre=$l('pedido-cli-nombre').value.trim();
+            const direccion=$l('pedido-cli-direccion').value.trim(),telefono=$l('pedido-cli-telefono').value.trim();
+            if(!cedula||!nombre){alert('Cédula y Nombre son obligatorios.');return;}
+            // El directorio y la impresión originales interpolan texto en HTML; no admitir etiquetas en este nuevo formulario.
+            if([cedula,nombre,direccion,telefono].some(v=>/[<>]/.test(v))){alert('Los datos del cliente no deben contener los caracteres < o >.');return;}
+            if(db.clientes.some(c=>nombreNormal(c.cedula)===nombreNormal(cedula))){alert('Ya existe un cliente con esa cédula/RUC. Selecciónelo en Pedidos.');$l('pedido-cli-cedula').focus();return;}
+            let id=Date.now();
+            while(db.clientes.some(c=>c.id===String(id)))id++;
+            const nuevo={id:String(id),cedula,nombre,direccion,telefono};
+            // Guardar primero; si falla, no iniciar el pedido ni perder el formulario.
+            if(!await guardarCandidato({...db,clientes:[...db.clientes,nuevo]}))return;
+            renderizarSelects();renderizarTablaClientes();
+            $l('ped-cliente').value=nuevo.id;
+            cerrarClienteDesdePedido(false);
+            iniciarPedidoGrafico();
+        }
+        function buscarClientePedido(){const q=nombreNormal($l('pedido-buscar-cliente').value);const r=$l('pedido-resultados');r.innerHTML='';if(!q)return;for(const c of db.clientes.filter(c=>nombreNormal(c.nombre+' '+c.cedula).includes(q)).slice(0,30)){const b=document.createElement('button');b.type='button';b.textContent=c.nombre+' · '+c.cedula;b.onclick=()=>{$l('ped-cliente').value=c.id;actualizarInfoCliente();limpiarBusquedaPedido();};r.appendChild(b);}}
+        function actualizarVistaPedido(){const activo=!!pedidoClienteActivo;$l('pedido-inicio').classList.toggle('hidden',activo);$l('pedido-activo').classList.toggle('hidden',!activo);$l('aplicativo').classList.toggle('pedido-sin-cliente',!activo);if(activo){const c=db.clientes.find(c=>c.id===pedidoClienteActivo);if(c){$l('ped-cliente').value=c.id;$l('pedido-cliente-activo').textContent=c.nombre;actualizarInfoCliente();}}}
+        function iniciarPedidoGrafico(){if(!exigirModulo('pedidos'))return;const c=db.clientes.find(c=>c.id===$l('ped-cliente').value);if(!c){alert('Seleccione un cliente válido.');return;}pedidoClienteActivo=c.id;limpiarBusquedaPedido();actualizarVistaPedido();renderizarGridProductos();}
+        function restablecerPedidoGrafico(){pedidoClienteActivo=null;productoSeleccionado=null;limpiarCarrito();limpiarBusquedaPedido();actualizarVistaPedido();}
+        function cancelarPedidoGrafico(cambiar=false){if(!exigirModulo('pedidos'))return;if(carrito.length&&!confirm(cambiar?'¿Cambiar cliente y descartar el pedido actual?':'¿Anular el pedido actual?'))return;restablecerPedidoGrafico();}
+        function iconoProductoPedido(cat){return cat==='Panadería'?'🥐':cat==='Pastelería'?'🍰':'📦';}
+        function abrirProductoPedido(id){if(!exigirModulo('pedidos')||!pedidoClienteActivo)return;const p=db.productos.find(p=>p.id===id);if(!p)return;productoSeleccionado=id;mostrarImagenProducto($l('pedido-producto-imagen'),imagenProductoValida(p.imagenProducto)?p.imagenProducto:'');$l('pedido-producto-nombre').textContent=p.nombre;$l('pedido-producto-cliente').textContent='Cliente: '+(db.clientes.find(c=>c.id===pedidoClienteActivo)?.nombre||'');$l('pedido-producto-precio').textContent='$'+p.precio.toFixed(2);$l('pedido-producto-cantidad').value='1';totalProductoPedido();$l('modal-producto-pedido').classList.remove('hidden');$l('pedido-producto-cantidad').focus();$l('pedido-producto-cantidad').select();}
+        function ajustarCantidadProducto(delta){const el=$l('pedido-producto-cantidad'),n=Number(el.value);el.value=String(Math.max(1,(Number.isSafeInteger(n)?n:1)+delta));totalProductoPedido();}
+        function totalProductoPedido(){const p=db.productos.find(p=>p.id===productoSeleccionado);const n=Number($l('pedido-producto-cantidad').value);$l('pedido-producto-total').textContent='Total: $'+(p&&Number.isSafeInteger(n)&&n>0?p.precio*n:0).toFixed(2);}
+        function cerrarProductoPedido(){$l('modal-producto-pedido').classList.add('hidden');productoSeleccionado=null;}
+        function agregarProductoGrafico(){if(!puedeModulo('pedidos')||!pedidoClienteActivo||$l('modal-producto-pedido').classList.contains('hidden'))return;if(!db.productos.some(p=>p.id===productoSeleccionado)){alert('El producto ya no está disponible.');cerrarProductoPedido();return;}const n=Number($l('pedido-producto-cantidad').value);if(!Number.isSafeInteger(n)||n<1){alert('Ingrese una cantidad entera positiva.');return;}$l('ped-cantidad').value=n;agregarAlCarritoId(productoSeleccionado);cerrarProductoPedido();}
+        function variarCantidadPedido(i,delta){if(!puedeModulo('pedidos')||!pedidoClienteActivo||!carrito[i])return;const n=carrito[i].cantidad+delta;if(n<=0){quitarDelCarrito(i);return;}if(Number.isSafeInteger(n)){carrito[i].cantidad=n;renderizarCarrito();}}
+
+        // ======= LÓGICA DEL POS (TECLADO Y GRILLA) =======
+        function teclado(valor) {
+            const inputCant = document.getElementById("ped-cantidad");
+            if (valor === '*') { 
+                teclandoCantidad = false;
+                return; 
+            }
+            
+            if (!teclandoCantidad) {
+                inputCant.value = valor;
+                teclandoCantidad = true;
+            } else {
+                inputCant.value += valor;
+            }
+        }
+
+        function renderizarSelects() {
+            const selCliente = document.getElementById("ped-cliente");
+            const seleccionado=pedidoClienteActivo||selCliente.value;
+            selCliente.innerHTML = db.clientes.map(c => `<option value="${escLocal(c.id)}">${escLocal(c.nombre)} (${escLocal(c.cedula)})</option>`).join('');
+            if(db.clientes.some(c=>c.id===seleccionado))selCliente.value=seleccionado;
+            
+            const selProd = document.getElementById("ped-producto");
+            selProd.innerHTML = db.productos.map(p => `<option value="${p.id}" data-precio="${p.precio}">${escLocal(p.nombre)}</option>`).join('');
+        }
+
+        function actualizarInfoCliente() {
+            const idCli = document.getElementById("ped-cliente").value;
+            const cliente = db.clientes.find(c => c.id === idCli);
+            if(cliente) {
+                document.getElementById("info-cliente-seleccionado").innerHTML = 
+                    `<b>CI/RUC:</b> ${escLocal(cliente.cedula)} | <b>Tel:</b> ${escLocal(cliente.telefono)} | <b>Dir:</b> ${escLocal(cliente.direccion)}`;
+            }
+        }
+
+        // Categorías adicionales del catálogo, almacenadas en la misma base local.
+        function categoriasProducto() {
+            const guardadas = Array.isArray(db.categorias) ? db.categorias : [];
+            // Los respaldos antiguos solo guardaban categorías adicionales. Una vez
+            // gestionadas, la lista completa permite borrar incluso las categorías iniciales.
+            const iniciales = db.categoriasGestionadas === true && Array.isArray(db.categorias) ? [] : ["Panadería", "Pastelería", "Otros"];
+            return [...new Set([...iniciales, ...guardadas, ...db.productos.map(p => p.categoria)])]
+                .filter(cat => typeof cat === 'string' && cat.trim() && cat !== 'Todas');
+        }
+
+        function renderizarCategoriasProducto(seleccion = $l('prod-categoria').value) {
+            const select = $l('prod-categoria');
+            const categorias = categoriasProducto();
+            select.replaceChildren(...categorias.map(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                return opt;
+            }));
+            if (categorias.includes(seleccion)) select.value = seleccion;
+            renderizarTablaCategorias();
+        }
+
+        async function crearCategoriaProducto() {
+            if (!sesionAdministrador) return;
+            const campo = $l('prod-categoria-nueva');
+            const nombre = campo.value.trim().replace(/\s+/g, ' ');
+            if (!nombre || nombre.length > 80) { alert('Ingrese un nombre de categoría de 1 a 80 caracteres.'); return; }
+            const clave = nombreNormal(nombre.normalize('NFC'));
+            if (clave === 'todas' || categoriasProducto().some(cat => nombreNormal(cat.normalize('NFC').replace(/\s+/g, ' ')) === clave)) {
+                alert('La categoría ya existe o el nombre está reservado.'); return;
+            }
+            if (!await guardarCandidato({...db, categoriasGestionadas: true, categorias: [...categoriasProducto(), nombre]})) return;
+            campo.value = '';
+            renderizarCategoriasProducto(nombre);
+            renderizarFiltrosCategoria();
+            renderizarGridProductos();
+        }
+
+        function renderizarTablaCategorias() {
+            const tbody = document.querySelector('#tbl-categorias tbody');
+            tbody.replaceChildren();
+            for (const categoria of categoriasProducto()) {
+                const tr = document.createElement('tr');
+                const cantidad = db.productos.filter(p => p.categoria === categoria).length;
+                for (const valor of [categoria, String(cantidad)]) {
+                    const td = document.createElement('td');
+                    td.textContent = valor;
+                    td.style.cssText = 'padding:8px;border-bottom:1px solid var(--border);overflow-wrap:anywhere;';
+                    tr.append(td);
+                }
+                const acciones = document.createElement('td');
+                acciones.style.cssText = 'padding:8px;text-align:right;border-bottom:1px solid var(--border);';
+                for (const [texto, clase, fn] of [['Editar','btn-secondary',()=>editarCategoriaProducto(categoria)],['Eliminar','btn-danger',()=>eliminarCategoriaProducto(categoria)]]) {
+                    const boton = document.createElement('button');
+                    boton.type = 'button'; boton.className = clase; boton.textContent = texto;
+                    boton.style.cssText = 'padding:6px 9px;margin:2px;'; boton.onclick = fn;
+                    acciones.append(boton);
+                }
+                tr.append(acciones); tbody.append(tr);
+            }
+            if (!tbody.children.length) {
+                const tr = tbody.insertRow(); const td = tr.insertCell();
+                td.colSpan = 3; td.textContent = 'No hay categorías. Cree una para registrar productos.'; td.style.padding = '8px';
+            }
+        }
+
+        function actualizarCatalogoCategorias(anterior, destino) {
+            if (categoriaActiva === anterior) categoriaActiva = destino || 'Todas';
+            const seleccion = $l('prod-categoria').value;
+            renderizarCategoriasProducto(seleccion === anterior ? destino : seleccion);
+            renderizarFiltrosCategoria();
+            renderizarGridProductos();
+            renderizarTablaProductos();
+            renderizarSelects();
+        }
+
+        function editarCategoriaProducto(categoria) {
+            if (!sesionAdministrador || !categoriasProducto().includes(categoria)) return;
+            abrirGestion('Editar categoría', `<div class="form-group"><label for="categoria-editar-nombre">Nombre de la categoría</label><input id="categoria-editar-nombre" maxlength="80" value="${escLocal(categoria)}"></div><p>El nuevo nombre se aplicará a todos sus productos. Los pedidos registrados no se modificarán.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn-secondary" style="padding:10px" onclick="cerrarGestion()">Cancelar</button><button id="categoria-confirmar-edicion" class="btn-primary" style="padding:10px">Guardar cambios</button></div>`);
+            const campo = $l('categoria-editar-nombre');
+            const guardar = async () => {
+                if (!sesionAdministrador || !categoriasProducto().includes(categoria)) return;
+                const nombre = campo.value.trim().replace(/\s+/g,' ');
+                if (!nombre || nombre.length > 80) return alert('Ingrese un nombre de categoría de 1 a 80 caracteres.');
+                const clave = nombreNormal(nombre.normalize('NFC'));
+                if (clave === 'todas' || categoriasProducto().some(c => c !== categoria && nombreNormal(c.normalize('NFC').replace(/\s+/g,' ')) === clave)) return alert('La categoría ya existe o el nombre está reservado.');
+                if (nombre === categoria) { cerrarGestion(); return; }
+                const categorias = categoriasProducto().map(c => c === categoria ? nombre : c);
+                const productos = db.productos.map(p => p.categoria === categoria ? {...p, categoria:nombre} : p);
+                if (!await guardarCandidato({...db,categoriasGestionadas:true,categorias,productos})) return;
+                cerrarGestion(); actualizarCatalogoCategorias(categoria,nombre);
+            };
+            $l('categoria-confirmar-edicion').onclick = guardar;
+            campo.onkeydown = e => { if(e.key === 'Enter'){e.preventDefault();guardar();} };
+            campo.focus(); campo.select();
+        }
+
+        function eliminarCategoriaProducto(categoria) {
+            if (!sesionAdministrador || !categoriasProducto().includes(categoria)) return;
+            const cantidad = db.productos.filter(p => p.categoria === categoria).length;
+            const destinos = categoriasProducto().filter(c => c !== categoria);
+            if (cantidad && !destinos.length) return alert('La categoría contiene productos. Cree otra categoría o elimine sus productos antes de borrarla.');
+            abrirGestion('Eliminar categoría', `<p>¿Desea eliminar la categoría <strong>${escLocal(categoria)}</strong>?</p>${cantidad ? `<p>Contiene <strong>${cantidad}</strong> producto(s). Debe trasladarlos a otra categoría antes de eliminarla. No se borrarán los productos.</p><div class="form-group"><label for="categoria-destino">Trasladar productos a:</label><select id="categoria-destino"><option value="">Seleccione otra categoría</option>${destinos.map(c=>`<option value="${escLocal(c)}">${escLocal(c)}</option>`).join('')}</select></div>` : '<p>Esta categoría no contiene productos.</p>'}<p>Los pedidos registrados permanecerán intactos.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn-secondary" style="padding:10px" onclick="cerrarGestion()">Cancelar</button><button id="categoria-confirmar-borrado" class="btn-danger" style="padding:10px">${cantidad?'Trasladar y eliminar':'Eliminar categoría'}</button></div>`);
+            $l('categoria-confirmar-borrado').onclick = async () => {
+                if (!sesionAdministrador || !categoriasProducto().includes(categoria)) return;
+                const tieneProductos = db.productos.some(p => p.categoria === categoria);
+                const destino = $l('categoria-destino')?.value || '';
+                const categorias = categoriasProducto().filter(c => c !== categoria);
+                if (tieneProductos && !categorias.includes(destino)) return alert('Seleccione otra categoría válida para trasladar los productos.');
+                const productos = db.productos.map(p => p.categoria === categoria ? {...p,categoria:destino} : p);
+                if (!await guardarCandidato({...db,categoriasGestionadas:true,categorias,productos})) return;
+                cerrarGestion(); actualizarCatalogoCategorias(categoria,destino);
+            };
+        }
+
+        function renderizarFiltrosCategoria() {
+            const categorias = ["Todas", ...categoriasProducto()];
+            if (!categorias.includes(categoriaActiva)) categoriaActiva = 'Todas';
+            const cont = document.getElementById("contenedor-categorias");
+            cont.replaceChildren(...categorias.map(cat => {
+                const boton = document.createElement('button');
+                boton.type = 'button';
+                boton.className = `cat-tab-btn ${cat === categoriaActiva ? 'active' : ''}`;
+                boton.textContent = cat;
+                boton.onclick = () => filtrarGrid(cat);
+                return boton;
+            }));
+        }
+
+        function filtrarGrid(categoria) {
+            categoriaActiva = categoria;
+            renderizarFiltrosCategoria();
+            renderizarGridProductos();
+        }
+
+        function getBgClass(categoria) {
+            if(categoria === 'Panadería') return 'bg-panaderia';
+            if(categoria === 'Pastelería') return 'bg-pasteleria';
+            return 'bg-otros';
+        }
+
+        function renderizarGridProductos() {
+            const grid = document.getElementById("grid-productos");
+            const prods = categoriaActiva === "Todas" ? db.productos : db.productos.filter(p => p.categoria === categoriaActiva);
+            
+            grid.innerHTML = prods.map(p => `
+                <button type="button" class="prod-touch-btn" data-producto-pedido="${escLocal(p.id)}">
+                    ${imagenProductoValida(p.imagenProducto) ? `<img class="foto-producto-catalogo" src="${p.imagenProducto}" alt="" loading="lazy">` : `<span class="pedido-producto-icono">${iconoProductoPedido(p.categoria)}</span>`}
+                    <span class="p-name">${escLocal(p.nombre)}</span>
+                    <span class="p-price">$${p.precio.toFixed(2)}</span>
+                </button>
+            `).join('');
+        }
+
+        document.getElementById('grid-productos').addEventListener('click',e=>{const b=e.target.closest('[data-producto-pedido]');if(b)abrirProductoPedido(b.dataset.productoPedido);});
+        // ======= CARRITO =======
+        function agregarAlCarritoId(idProd) {
+            if (!puedeModulo("pedidos")) return;
+            if (!pedidoClienteActivo) return;
+            const producto = db.productos.find(p => p.id === idProd);
+            if(!producto) return;
+            const cantInput = document.getElementById("ped-cantidad");
+            const cantidad = Number(cantInput.value);
+            if (!Number.isSafeInteger(cantidad) || cantidad <= 0) { alert("Ingrese una cantidad entera positiva."); return; }
+
+            const index = carrito.findIndex(i => i.id === producto.id);
+            if (index >= 0 && !Number.isSafeInteger(carrito[index].cantidad + cantidad)) { alert("Cantidad demasiado grande."); return; }
+            if(index >= 0) { carrito[index].cantidad += cantidad; } 
+            else { const {imagenProducto, ...datosProducto} = producto; carrito.push({ ...datosProducto, cantidad: cantidad }); }
+
+            cantInput.value = 1; 
+            teclandoCantidad = false;
+            renderizarCarrito();
+        }
+
+        function quitarDelCarrito(index) {
+            if (!puedeModulo("pedidos")) return;
+            if (!pedidoClienteActivo) return;
+            carrito.splice(index, 1);
+            renderizarCarrito();
+        }
+
+        function limpiarCarrito() {
+            carrito = [];
+            document.getElementById("ped-cantidad").value = 1;
+            teclandoCantidad = false;
+            renderizarCarrito();
+        }
+
+        function renderizarCarrito() {
+            const tbody = document.querySelector("#tbl-carrito tbody");
+            tbody.innerHTML = carrito.map((item, index) => `
+                <tr>
+                    <td style="text-align: left; font-weight: 600;">${escLocal(item.nombre)}</td>
+                    <td><button class="pedido-qty" onclick="variarCantidadPedido(${index},-1)">−</button> ${item.cantidad} <button class="pedido-qty" onclick="variarCantidadPedido(${index},1)">+</button></td>
+                    <td>$${item.precio.toFixed(2)}</td>
+                    <td style="font-weight: bold;">$${(item.cantidad * item.precio).toFixed(2)}</td>
+                    <td><button class="btn-danger" style="padding: 4px 8px;" onclick="quitarDelCarrito(${index})">X</button></td>
+                </tr>
+            `).join('');
+            
+            const total = carrito.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+            document.getElementById("ped-total").textContent = total.toFixed(2);
+        }
+
+        // ======= CHECKOUT Y PROCESAR PEDIDO =======
+        function toggleAbono() {
+            const estado = document.getElementById("chk-estado-pago").value;
+            const divAbono = document.getElementById("div-abono");
+            if(estado === "Abono") {
+                divAbono.classList.remove("hidden");
+            } else {
+                divAbono.classList.add("hidden");
+                document.getElementById("chk-abono").value = "0.00";
+            }
+            actualizarSaldoCheckout();
+        }
+
+        function obtenerItemsCheckout() {
+            return carrito.map(item => ({ ...item }));
+        }
+
+        function totalCheckoutCentavos(items) {
+            const total = items.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+            return Math.round(Number(total.toFixed(2)) * 100);
+        }
+
+        function actualizarSaldoCheckout() {
+            const total = totalCheckoutCentavos(obtenerItemsCheckout());
+            const campo = document.getElementById("chk-abono");
+            const monto = campo.valueAsNumber;
+            const centavos = Math.round(monto * 100);
+            campo.max = ((total - 1) / 100).toFixed(2);
+            const valido = Number.isFinite(monto) && campo.validity.valid && centavos > 0 && centavos < total;
+            document.getElementById("chk-saldo").textContent = valido
+                ? `Saldo pendiente: $${((total - centavos) / 100).toFixed(2)}`
+                : `Total a pagar: $${(total / 100).toFixed(2)}`;
+        }
+
+        function abrirModalCheckout() {
+            if (!puedeModulo("pedidos")) return;
+            if (!pedidoClienteActivo) return;
+            if(carrito.length === 0) {
+                alert("Agregue productos al pedido.");
+                return;
+            }
+            const idCli = pedidoClienteActivo;
+            if(!db.clientes.find(c => c.id === idCli)) {
+                alert("Seleccione un cliente válido.");
+                return;
+            }
+
+            const resumen = document.getElementById("chk-resumen-pedido");
+            resumen.textContent = db.clientes.find(c=>c.id===idCli).nombre + " · " + carrito.reduce((n,i)=>n+i.cantidad,0) + " unidades · Total: $" + (totalCheckoutCentavos(obtenerItemsCheckout())/100).toFixed(2);
+            const today = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+            document.getElementById("chk-fecha-pedido").value = today;
+            document.getElementById("chk-fecha-entrega").value = "";
+            document.getElementById("chk-hora-entrega").value = "";
+            document.getElementById("chk-minuto-entrega").value = "";
+            document.getElementById("chk-forma-pago").value = "Transferencia bancaria";
+            document.getElementById("chk-estado-pago").value = "Pagado";
+            toggleAbono();
+            
+            document.getElementById("modal-checkout").classList.remove("hidden");
+        }
+
+        function cerrarModalCheckout() {
+            document.getElementById("modal-checkout").classList.add("hidden");
+        }
+
+        function normalizarParteHoraEntrega(valor) {
+            return /^[0-9]{1,2}$/.test(valor.trim()) ? valor.trim().padStart(2, '0') : valor.trim();
+        }
+
+        function editarHoraEntrega(campo, esHora) {
+            campo.value = campo.value.replace(/[^0-9]/g, '').slice(0, 2);
+            const fecha = document.getElementById("chk-fecha-entrega");
+            if (campo.value && !fecha.value) {
+                fecha.value = document.getElementById("chk-fecha-pedido").value;
+            }
+            if (esHora && /^[0-9]{2}$/.test(campo.value) && Number(campo.value) <= 23) {
+                const minutos = document.getElementById("chk-minuto-entrega");
+                minutos.focus();
+                minutos.select();
+            }
+        }
+
+        function obtenerFechaEntrega() {
+            const fecha = document.getElementById("chk-fecha-entrega");
+            const campoHora = document.getElementById("chk-hora-entrega");
+            const campoMinuto = document.getElementById("chk-minuto-entrega");
+            const hora = normalizarParteHoraEntrega(campoHora.value);
+            const minuto = normalizarParteHoraEntrega(campoMinuto.value);
+            if (!fecha.value && !hora && !minuto) return "";
+            if (!/^(?:[01][0-9]|2[0-3])$/.test(hora)) {
+                alert("Ingrese una hora válida entre 00 y 23.");
+                campoHora.focus();
+                return null;
+            }
+            if (!/^[0-5][0-9]$/.test(minuto)) {
+                alert("Ingrese los minutos entre 00 y 59.");
+                campoMinuto.focus();
+                return null;
+            }
+            if (!fecha.value) fecha.value = document.getElementById("chk-fecha-pedido").value;
+            if (!fecha.value) {
+                alert("Seleccione la fecha de entrega.");
+                fecha.focus();
+                return null;
+            }
+            campoHora.value = hora;
+            campoMinuto.value = minuto;
+            return `${fecha.value}T${hora}:${minuto}`;
+        }
+
+        async function confirmarCheckout() {
+            if (!puedeModulo("pedidos")) return;
+            if (!pedidoClienteActivo) return;
+            if (document.getElementById("modal-checkout").classList.contains("hidden") || carrito.length === 0) return;
+            const idCli = pedidoClienteActivo;
+            const cliente = db.clientes.find(c => c.id === idCli);
+            if (!cliente) { alert("El cliente del pedido ya no está disponible. Cancele y seleccione nuevamente."); return; }
+            
+            const itemsProcesados = obtenerItemsCheckout();
+            const totalCentavos = totalCheckoutCentavos(itemsProcesados);
+            const total = totalCentavos / 100;
+            const formaPago = document.getElementById("chk-forma-pago").value;
+            const estadoPago = document.getElementById("chk-estado-pago").value;
+            if (!Number.isSafeInteger(totalCentavos) || totalCentavos < 0) {
+                alert("El total del pedido no es válido.");
+                return;
+            }
+            if (!["Transferencia bancaria", "Pagos de una"].includes(formaPago) || !["Pagado", "Abono"].includes(estadoPago)) {
+                alert("Seleccione una forma y modalidad de pago válidas.");
+                return;
+            }
+            let pagadoCentavos = totalCentavos;
+            if (estadoPago === "Abono") {
+                actualizarSaldoCheckout();
+                const campo = document.getElementById("chk-abono");
+                pagadoCentavos = Math.round(campo.valueAsNumber * 100);
+                if (!campo.validity.valid || !Number.isSafeInteger(pagadoCentavos) || pagadoCentavos <= 0 || pagadoCentavos >= totalCentavos) {
+                    alert("El abono debe ser mayor a $0.00 y menor al total del pedido. Para pagar todo, seleccione Pago completo.");
+                    return;
+                }
+            }
+            const abono = estadoPago === "Abono" ? pagadoCentavos / 100 : 0;
+            const sucursal = document.getElementById("chk-sucursal").value;
+            const fechaPedido = document.getElementById("chk-fecha-pedido").value;
+            const fechaEntrega = obtenerFechaEntrega();
+            if (fechaEntrega === null) return;
+
+            const nuevoPedido = { 
+                id: idNubeNumerico(db.pedidos, "PD-"), 
+                fechaRegistro: new Date().toISOString(),
+                clienteId: cliente.id,
+                usuarioId: sesionAdministrador ? "admin" : usuarioActual.id,
+                usuarioPedido: sesionAdministrador ? adminLocal().usuario : usuarioActual.usuario, 
+                items: itemsProcesados, 
+                total: total,
+                formaPago: formaPago,
+                estadoPago: estadoPago,
+                abono: abono,
+                montoPagado: pagadoCentavos / 100,
+                saldoPendiente: (totalCentavos - pagadoCentavos) / 100,
+                sucursal: sucursal,
+                fechaPedido: fechaPedido,
+                fechaEntrega: fechaEntrega
+            };
+
+            if (!await guardarCandidato({...db,pedidos:[...db.pedidos,nuevoPedido]})) return;
+
+        idPedidoReciente = nuevoPedido.id;
+
+            cerrarModalCheckout();
+
+            document.getElementById("btn-modal-ticket").onclick = () => { imprimirFactura(idPedidoReciente, 'ticket'); cerrarModalImprimir(); };
+            
+            document.getElementById("modal-imprimir").classList.remove("hidden");
+
+            restablecerPedidoGrafico();
+            renderizarHistorial();
+            calcularDashboard();
+        }
+
+        // ======= IMPRESIÓN =======
+        function cerrarModalImprimir() { document.getElementById("modal-imprimir").classList.add("hidden"); }
+
+        function imprimirFactura(idPedido, formato) {
+            if (!sesionAdministrador && (!puedeModulo('pedidos') || idPedido !== idPedidoReciente || $l('modal-imprimir').classList.contains('hidden'))) return;
+            const pedido = db.pedidos.find(p => p.id === idPedido);
+            if(!pedido) return;
+            const cliente = db.clientes.find(c => c.id === pedido.clienteId);
+            
+            const area = document.getElementById("print-area");
+            
+            const storeName = db.storeName || "PANADERÍA EL HORNO";
+            const logoHtml = db.storeLogo ? `<img src="${db.storeLogo}" style="max-height: 80px; display: block; margin: 0 auto 5px auto;">` : "";
+            
+            const strFEntrega = pedido.fechaEntrega ? new Date(pedido.fechaEntrega).toLocaleString('es-EC', { hourCycle: 'h23' }) : "No definida";
+
+            // Los pedidos anteriores conservan su información original; no se altera la base local.
+            const pagoNuevo = pedido.formaPago === "Transferencia bancaria" || pedido.formaPago === "Pagos de una";
+            const nombreFormaPago = valor => valor === "Transferencia bancaria" ? "Transferencia" : valor === "Pagos de una" ? "De una" : valor;
+            const textoPago = pagoNuevo
+                ? `${nombreFormaPago(pedido.formaPago)} - ${pedido.estadoPago === 'Abono' ? 'Abono' : 'Pago completo'}`
+                : `${nombreFormaPago(pedido.estadoPago)}${pedido.estadoPago === 'Abono' ? ' ($'+pedido.abono.toFixed(2)+')' : ''}`;
+            const saldoImpresion = pagoNuevo ? pedido.saldoPendiente : pedido.total - pedido.abono;
+            let html = "";
+            
+            /* OPTIMIZACIÓN IMPRESORA TÉRMICA */
+            if (formato === 'ticket') {
+                document.body.className = "print-ticket";
+                const formaPagoTicket = nombreFormaPago(pagoNuevo ? pedido.formaPago : (pedido.estadoPago === 'Abono' ? 'No registrada' : pedido.estadoPago));
+                const tieneSaldoTicket = (pagoNuevo || pedido.estadoPago === 'Abono') && Math.round(saldoImpresion * 100) > 0;
+                const abonoTicket = pagoNuevo ? pedido.montoPagado : pedido.abono;
+                html = `
+                    <div style="text-align: center; margin-bottom: 10px;">
+                        ${logoHtml}
+                        <h2 style="margin: 0; font-size: 16px;">${escLocal(storeName)}</h2>
+                        <p style="margin: 2px 0; font-size: 12px;">Ecuador - Ambato</p>
+                        <p style="margin: 6px 0; font-size: 14px; font-weight: bold;">TICKET DE PEDIDO</p>
+                    </div>
+                    <div style="margin-bottom: 8px; font-size: 13px;">
+                        <p style="margin: 2px 0;"><strong>N° Pedido:</strong> ${pedido.id.substring(3)}</p>
+                        <p style="margin: 2px 0;"><strong>Cliente:</strong> ${escLocal(cliente.nombre)}</p>
+                        <p style="margin: 2px 0;"><strong>CI/RUC:</strong> ${escLocal(cliente.cedula || "N/A")}</p>
+                        <p style="margin: 2px 0;"><strong>Retirar en:</strong> ${escLocal(pedido.sucursal || "N/A")}</p>
+                        <p style="margin: 2px 0;"><strong>F. Pedido:</strong> ${escLocal(pedido.fechaPedido || "N/A")}</p>
+                        <p style="margin: 2px 0;"><strong>F. Entrega:</strong> ${strFEntrega}</p>
+                        <p style="margin: 2px 0;"><strong>Forma de pago:</strong> ${escLocal(formaPagoTicket)}</p>
+                        ${tieneSaldoTicket ? `<p style="margin: 2px 0;"><strong>Abono:</strong> $${abonoTicket.toFixed(2)}</p>
+                        <p style="margin: 2px 0;"><strong>Saldo pendiente:</strong> $${saldoImpresion.toFixed(2)}</p>` : ''}
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col-cant">CANT</th>
+                                <th class="col-desc">DESCRIPCION</th>
+                                <th class="col-total">TOTAL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${pedido.items.map(item => `
+                                <tr>
+                                    <td class="col-cant">${item.cantidad}</td>
+                                    <td class="col-desc">${escLocal(item.nombre)}</td>
+                                    <td class="col-total">$${(item.cantidad * item.precio).toFixed(2)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <div style="border-top: 1px dashed #000; margin-top: 5px; padding-top: 8px; text-align: right;">
+                        <h3 style="margin: 0; font-size: 16px;">TOTAL: $${pedido.total.toFixed(2)}</h3>
+                    </div>
+                    <div style="text-align: center; margin-top: 15px; font-size: 11px;">
+                        <p style="margin: 0;">¡Gracias por su compra!</p>
+                        <p style="margin: 0;">***</p>
+                    </div>
+                `;
+            } else {
+                document.body.className = "print-normal";
+                html = `
+                    <div style="padding:20px;">
+                        <div style="display:flex; align-items:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:15px;">
+                            ${db.storeLogo ? `<img src="${db.storeLogo}" style="max-height:80px; margin-right:15px;">` : ""}
+                            <div>
+                                <h1 style="margin:0;">${escLocal(storeName)}</h1>
+                                <p style="margin:0;">Ecuador - Ambato | <strong>Sucursal:</strong> ${escLocal(pedido.sucursal || "N/A")}</p>
+                            </div>
+                        </div>
+                        <h2 style="text-align:center;">ORDEN DE PASTELERÍA / PEDIDO</h2>
+                        <div style="display: flex; justify-content: space-between; border-bottom:1px solid #ccc; padding-bottom: 10px; margin-bottom: 15px;">
+                            <div>
+                                <p><strong>N° Pedido:</strong> ${pedido.id.substring(3)}</p>
+                                <p><strong>Cliente:</strong> ${escLocal(cliente.nombre)} (${escLocal(cliente.cedula)})</p>
+                                <p><strong>Teléfono:</strong> ${escLocal(cliente.telefono)}</p>
+                            </div>
+                            <div style="text-align: right;">
+                                <p><strong>Fecha Pedido:</strong> ${escLocal(pedido.fechaPedido || "N/A")}</p>
+                                <p><strong>Fecha y Hora Entrega:</strong> ${strFEntrega}</p>
+                                <p><strong>Forma de pago:</strong> ${escLocal(textoPago)}</p>
+                            </div>
+                        </div>
+                        
+                        <table style="width:100%; border-collapse:collapse; margin-bottom:15px; text-align: left;">
+                            <thead>
+                                <tr style="background:#eee;">
+                                    <th style="padding: 8px; border-bottom:1px solid #000;">Cant</th>
+                                    <th style="padding: 8px; border-bottom:1px solid #000;">Descripción</th>
+                                    <th style="padding: 8px; border-bottom:1px solid #000;">P. Unitario</th>
+                                    <th style="padding: 8px; border-bottom:1px solid #000;">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${pedido.items.map(item => `
+                                    <tr>
+                                        <td style="padding: 8px; border-bottom:1px solid #ddd;">${item.cantidad}</td>
+                                        <td style="padding: 8px; border-bottom:1px solid #ddd;">${escLocal(item.nombre)}</td>
+                                        <td style="padding: 8px; border-bottom:1px solid #ddd;">$${item.precio.toFixed(2)}</td>
+                                        <td style="padding: 8px; border-bottom:1px solid #ddd;">$${(item.cantidad * item.precio).toFixed(2)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                        <div style="text-align: right;">
+                            <h2>Total General: $${pedido.total.toFixed(2)}</h2>
+                            ${pagoNuevo ? `<h3>${pedido.estadoPago === 'Abono' ? 'Abono' : 'Pagado'}: $${pedido.montoPagado.toFixed(2)}</h3>` : ''}
+                            ${pagoNuevo || pedido.estadoPago === 'Abono' ? `<h3>Saldo Pendiente por Cobrar: $${saldoImpresion.toFixed(2)}</h3>` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+            area.innerHTML = html;
+            setTimeout(() => {
+                window.print();
+                document.body.className = "";
+            }, 100);
+        }
+
+        // ======= DASHBOARD Y REPORTE =======
+        function calcularDashboard() {
+            let tPanaderia = 0, tPasteleria = 0, tOtros = 0;
+            let rankingPanaderia = {}, rankingPasteleria = {};
+
+            db.pedidos.forEach(ped => {
+                ped.items.forEach(item => {
+                    const totalItem = item.precio * item.cantidad;
+                    if(item.categoria === 'Panadería') {
+                        tPanaderia += totalItem;
+                        rankingPanaderia[item.nombre] = (rankingPanaderia[item.nombre] || 0) + item.cantidad;
+                    } else if(item.categoria === 'Pastelería') {
+                        tPasteleria += totalItem;
+                        rankingPasteleria[item.nombre] = (rankingPasteleria[item.nombre] || 0) + item.cantidad;
+                    } else {
+                        tOtros += totalItem;
+                    }
+                });
+            });
+
+            const ingresosTotales = tPanaderia + tPasteleria + tOtros;
+            document.getElementById("kpi-ingresos-totales").textContent = "$" + ingresosTotales.toFixed(2);
+            document.getElementById("kpi-ventas-panaderia").textContent = "$" + tPanaderia.toFixed(2);
+            document.getElementById("kpi-ventas-pasteleria").textContent = "$" + tPasteleria.toFixed(2);
+            document.getElementById("kpi-pedidos-count").textContent = db.pedidos.length;
+
+            const renderRanking = (dataObj, divId, maxItemVal) => {
+                const arr = Object.entries(dataObj).sort((a,b) => b[1] - a[1]).slice(0, 5);
+                const max = arr.length > 0 ? arr[0][1] : 1;
+                document.getElementById(divId).innerHTML = arr.map(a => `
+                    <div style="margin-bottom: 8px;">
+                        <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
+                            <span>${escLocal(a[0])}</span><span>${a[1]} und</span>
+                        </div>
+                        <div class="progress-container"><div class="progress-fill ${divId==='ranking-pasteleria'?'pasteleria':''}" style="width: ${(a[1]/max)*100}%"></div></div>
+                    </div>
+                `).join('');
+            };
+
+            renderRanking(rankingPanaderia, "ranking-panaderia");
+            renderRanking(rankingPasteleria, "ranking-pasteleria");
+        }
+
+        // ======= HISTORIAL =======
+        function renderizarHistorial() {
+            const tbody = document.querySelector("#tbl-historial tbody");
+            tbody.innerHTML = db.pedidos.slice().reverse().map(p => {
+                const cliente = db.clientes.find(c => c.id === p.clienteId);
+                const itemsStr = p.items.map(i => `${i.cantidad}x ${i.nombre}`).join(', ');
+                const fRegistro = p.fechaRegistro ? new Date(p.fechaRegistro).toLocaleString() : "N/A";
+                return `
+                    <tr>
+                        <td style="font-weight:bold; color:var(--pos-blue-header);">${p.id.substring(3)}</td>
+                        <td>${fRegistro}</td>
+                        <td>${escLocal(cliente ? cliente.nombre : 'Desc')}</td>
+                        <td style="font-size:0.8rem; color:var(--text-muted); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escLocal(itemsStr)}</td>
+                        <td style="font-weight:bold;">$${p.total.toFixed(2)}</td>
+                        <td style="text-align: right;">
+                            <button class="btn-primary" style="padding: 4px 8px; font-size:0.8rem;" onclick="imprimirFactura('${p.id}', 'ticket')">🧾</button>
+                            <button class="btn-primary" style="padding: 4px 8px; font-size:0.8rem; background:var(--warning);" onclick="imprimirFactura('${p.id}', 'normal')">📝</button>
+                            <button class="btn-danger" style="padding: 4px 8px; font-size:0.8rem;" onclick="eliminarPedido('${p.id}')" title="Eliminar definitivamente este pedido" aria-label="Eliminar definitivamente este pedido">🗑️ Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function eliminarPedido(id) {
+            if (!sesionAdministrador) return;
+            if (document.getElementById("tab-administrador").classList.contains("hidden") || document.getElementById("sub-historial").classList.contains("hidden")) return;
+            const pedido = db.pedidos.find(p => p.id === id);
+            if (!pedido) return;
+            if (!confirm("¿Eliminar definitivamente el pedido " + pedido.id + " por $" + pedido.total.toFixed(2) + "? Se eliminará de la base local y de los totales. Esta acción no se puede deshacer sin un respaldo.")) return;
+            guardarEliminacionVentas(db.pedidos.filter(p => p.id !== id));
+        }
+
+        function eliminarTodasLasVentas() {
+            if (!sesionAdministrador) return;
+            if (document.getElementById("tab-administrador").classList.contains("hidden") || document.getElementById("sub-historial").classList.contains("hidden")) return;
+            const cantidad = db.pedidos.length;
+            if (!cantidad) { alert("No hay pedidos en el historial."); return; }
+            if (!confirm("¿Eliminar definitivamente las " + cantidad + " pedidos del historial? Se conservarán los productos, clientes, logotipo y configuración. Se recomienda generar un respaldo antes de continuar.")) return;
+            if (!confirm("CONFIRMACIÓN FINAL: ¿Borrar todos los pedidos? Esta acción no se puede deshacer sin un respaldo.")) return;
+            guardarEliminacionVentas([]);
+        }
+
+        async function guardarEliminacionVentas(pedidosRestantes) {
+            if (!sesionAdministrador) return;
+            const candidato = { ...db, pedidos: pedidosRestantes };
+            if(!await guardarCandidato(candidato))return;
+
+        if (!db.pedidos.some(p => p.id === idPedidoReciente)) idPedidoReciente = null;
+            renderizarHistorial();
+            calcularDashboard();
+        }
+
+        // ======= PRODUCTOS =======
+        function renderizarTablaProductos() {
+            const tbody = document.querySelector("#tbl-productos tbody");
+            tbody.innerHTML = db.productos.map(p => `
+                <tr>
+                    <td>${p.id}</td>
+                    <td><span style="font-size:0.8rem; padding: 2px 6px; border-radius:4px; background: #eee;">${escLocal(p.categoria)}</span></td>
+                    <td style="font-weight:600;">${imagenProductoValida(p.imagenProducto) ? `<img class="foto-producto-mini" src="${p.imagenProducto}" alt="" loading="lazy">` : ""}${escLocal(p.nombre)}</td>
+                    <td>$${p.precio.toFixed(2)}</td>
+                    <td style="text-align: right;">
+                        <button class="btn-secondary" style="padding: 4px 8px; font-size:0.8rem;" onclick="editarProducto('${p.id}')">✏️ Editar</button>
+                        <button type="button" class="btn-secondary" style="padding: 4px 8px; font-size:0.8rem;" onclick="seleccionarFotoDirecta('${p.id}')">${imagenProductoValida(p.imagenProducto) ? '📷 Cambiar imagen' : '📷 Agregar imagen'}</button>
+                        <button class="btn-danger" style="padding: 4px 8px; font-size:0.8rem;" onclick="eliminarProducto('${p.id}')">🗑️ Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Imagen opcional, guardada una sola vez en el catálogo y en los respaldos existentes.
+        const LIMITE_IMAGEN_PRODUCTO = 8000; // caracteres data URL (~16 KiB UTF-16)
+        let imagenProductoQuitada = false, urlVistaProducto = '', versionFormularioProducto = 0, guardandoProducto = false;
+        function imagenProductoValida(valor) {
+            return typeof valor === 'string' && valor.length <= LIMITE_IMAGEN_PRODUCTO && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(valor);
+        }
+        function mostrarImagenProducto(img, origen) {
+            if (origen) img.src = origen; else img.removeAttribute('src');
+            img.classList.toggle('hidden', !origen);
+        }
+        function actualizarVistaImagenProducto() {
+            if (urlVistaProducto) { URL.revokeObjectURL(urlVistaProducto); urlVistaProducto = ''; }
+            const archivo = $l('prod-imagen').files[0];
+            const anterior = db.productos.find(p => p.id === $l('prod-id').value)?.imagenProducto;
+            if (archivo) urlVistaProducto = URL.createObjectURL(archivo);
+            const origen = urlVistaProducto || (!imagenProductoQuitada && imagenProductoValida(anterior) ? anterior : '');
+            mostrarImagenProducto($l('prod-imagen-preview'), origen);
+            $l('prod-imagen-quitar').classList.toggle('hidden', !origen);
+        }
+        function previsualizarImagenProducto() {
+            if (!puedeModulo('productos')) return;
+            versionFormularioProducto++;
+            if ($l('prod-imagen').files.length) imagenProductoQuitada = false;
+            actualizarVistaImagenProducto();
+        }
+        function quitarImagenProducto() {
+            if (!puedeModulo('productos')) return;
+            versionFormularioProducto++; imagenProductoQuitada = true; $l('prod-imagen').value = '';
+            actualizarVistaImagenProducto();
+        }
+        function reiniciarImagenProducto() {
+            versionFormularioProducto++; imagenProductoQuitada = false; $l('prod-imagen').value = '';
+            actualizarVistaImagenProducto();
+        }
+        async function optimizarImagenProducto(archivo, limite = LIMITE_IMAGEN_PRODUCTO) {
+            const url = URL.createObjectURL(archivo);
+            try {
+                const img = new Image();
+                await new Promise((resolve,reject) => {img.onload=resolve;img.onerror=()=>reject(Error('No se pudo abrir la imagen.'));img.src=url;});
+                if (!img.naturalWidth || !img.naturalHeight) throw Error('Imagen sin dimensiones válidas.');
+                const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+                if (!ctx) throw Error('No se pudo procesar la imagen.');
+                for (const lado of [160,128,96,80,64,48,32,24,16]) {
+                    const escala = Math.min(1,lado/Math.max(img.naturalWidth,img.naturalHeight));
+                    canvas.width=Math.max(1,Math.round(img.naturalWidth*escala));
+                    canvas.height=Math.max(1,Math.round(img.naturalHeight*escala));
+                    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+                    for (const calidad of [0.78,0.6,0.42]) {
+                        const foto=canvas.toDataURL('image/webp',calidad);
+                        if (imagenProductoValida(foto) && foto.length <= limite) return foto;
+                    }
+                    const png=canvas.toDataURL('image/png');
+                    if (imagenProductoValida(png) && png.length <= limite) return png;
+                }
+                throw Error('No se pudo reducir la imagen al límite permitido.');
+            } finally { URL.revokeObjectURL(url); }
+        }
+        let destinoFotoDirecta = null;
+        function seleccionarFotoDirecta(id) {
+            if (!exigirModulo('productos')) return;
+            if (guardandoProducto || guardandoNube || escrituraBloqueada) { alert('Guardado no disponible. Vuelva a iniciar sesión y verifique los datos.'); return; }
+            const producto = db.productos.find(p => p.id === id);
+            if (!producto) { alert('El producto ya no existe.'); return; }
+            destinoFotoDirecta = {id, sesion:versionSesion};
+            const input = $l('foto-directa-producto');
+            input.value = '';
+            input.click();
+        }
+        async function guardarFotoDirecta(input) {
+            const destino = destinoFotoDirecta, archivo = input.files[0];
+            destinoFotoDirecta = null; input.value = '';
+            if (!destino || !archivo || !puedeModulo('productos') || destino.sesion !== versionSesion) return;
+            if (guardandoProducto || guardandoNube || escrituraBloqueada) { alert('Guardado no disponible. Vuelva a iniciar sesión.'); return; }
+            const base = db, producto = db.productos.find(p => p.id === destino.id);
+            if (!producto) return alert('El producto ya no existe.');
+            guardandoProducto = true;
+            try {
+                const imagen = await optimizarImagenProducto(archivo);
+                if (!puedeModulo('productos') || destino.sesion !== versionSesion) return;
+                if (db !== base) return alert('Los datos cambiaron. Seleccione nuevamente la imagen.');
+                if (!imagenProductoValida(imagen)) throw Error('La imagen procesada no es válida.');
+                if (!confirm('¿Guardar la imagen de '+producto.nombre+'? No se modificará el precio ni la categoría.')) return;
+                const productos = db.productos.map(p => p.id === destino.id ? {...p, imagenProducto:imagen} : p);
+                if (!await guardarCandidato({...db, productos})) return;
+                renderizarTablaProductos(); renderizarGridProductos();
+                if ($l('prod-id').value === destino.id && !$l('prod-imagen').files.length) actualizarVistaImagenProducto();
+                alert('Imagen guardada en Firestore: '+producto.nombre);
+            } catch (e) { console.error(e); alert('No se pudo agregar la imagen: '+e.message); }
+            finally { guardandoProducto = false; }
+        }
+        async function guardarProducto() {
+            if (!puedeModulo("productos") || guardandoProducto) return;
+            const id = document.getElementById("prod-id").value;
+            const cat = document.getElementById("prod-categoria").value;
+            const nom = document.getElementById("prod-nombre").value;
+            const pre = parseFloat(document.getElementById("prod-precio").value);
+
+            if(!nom || isNaN(pre) || !categoriasProducto().includes(cat)) { alert("Datos inválidos."); return; }
+
+            if (id && !db.productos.some(p => p.id === id)) { alert('El producto ya no existe.'); return; }
+            const sesion = versionSesion, formulario = versionFormularioProducto, base = db;
+            const archivo = $l('prod-imagen').files[0];
+            const anterior = db.productos.find(p => p.id === id);
+            guardandoProducto = true; $l('prod-guardar').disabled = true;
+            try {
+                const imagen=archivo?await optimizarImagenProducto(archivo,LIMITE_IMAGEN_PRODUCTO):(imagenProductoQuitada?'':anterior?.imagenProducto);
+                if(!puedeModulo('productos')||versionSesion!==sesion)return;
+                if(versionFormularioProducto!==formulario||db!==base||$l('prod-id').value!==id||$l('prod-categoria').value!==cat||$l('prod-nombre').value!==nom||parseFloat($l('prod-precio').value)!==pre){alert('El formulario o los datos cambiaron. Vuelva a guardar el producto.');return;}
+                if(!Number.isFinite(pre)||pre<0)return alert('Precio inválido.');
+                const datos={...anterior,categoria:cat,nombre:nom,precio:pre};
+                if(imagenProductoValida(imagen))datos.imagenProducto=imagen;else delete datos.imagenProducto;
+                const productos=id?db.productos.map(p=>p.id===id?datos:p):[...db.productos,{...datos,id:idNubeNumerico(db.productos)}];
+                if(!await guardarCandidato({...db,productos,categoriasGestionadas:true,categorias:categoriasProducto()}))return;
+
+        renderizarTodo(); limpiarFormularioProducto();
+            } catch (error) { console.error(error); alert('No se pudo guardar el producto: '+(error?.name || 'Error')+' — '+error.message+'. Los datos anteriores se conservaron si falló la escritura.'); }
+            finally {guardandoProducto=false; $l('prod-guardar').disabled=false;}
+        }
+
+        function editarProducto(id) {
+            if (!exigirModulo("productos") || guardandoProducto || guardandoNube) return;
+            const p = db.productos.find(x => String(x.id) === String(id));
+            if (!p) { alert('El producto ya no existe.'); return; }
+            $l('prod-edicion-destino').appendChild($l('prod-formulario-contenido'));
+            document.getElementById("prod-id").value = p.id;
+            document.getElementById("prod-categoria").value = p.categoria;
+            document.getElementById("prod-nombre").value = p.nombre;
+            document.getElementById("prod-precio").value = p.precio;
+            reiniciarImagenProducto();
+            const titulo = $l('prod-edicion-titulo');
+            titulo.textContent = 'Editar producto: ' + p.nombre;
+            titulo.classList.remove('hidden');
+            $l('prod-guardar').textContent = 'Guardar cambios del producto';
+            $l('prod-guardar').style.padding = '10px 14px';
+            $l('prod-cancelar-edicion').classList.remove('hidden');
+            $l('modal-editar-producto').classList.remove('hidden');
+            $l('modal-editar-producto').querySelector('.modal-content').scrollTop = 0;
+            $l('prod-nombre').focus({preventScroll:true});
+        }
+
+        async function eliminarProducto(id) {
+            if (!puedeModulo("productos")) return;
+            const producto = db.productos.find(p => p.id === id);
+            if (!producto) return;
+            if(confirm("¿Eliminar producto " + producto.nombre + "? Los pedidos registrados no se modificarán.")) {
+                const productos = db.productos.filter(p => p.id !== id);
+                if (!await guardarCandidato({...db,productos,categoriasGestionadas:true,categorias:categoriasProducto()})) return;
+                if ($l('prod-id').value === id) limpiarFormularioProducto();
+                renderizarTodo();
+            }
+        }
+
+        function cerrarEditorProducto() {
+            $l('modal-editar-producto').classList.add('hidden');
+            $l('prod-formulario-ancla').appendChild($l('prod-formulario-contenido'));
+            $l('prod-cancelar-edicion').classList.add('hidden');
+            $l('prod-guardar').style.removeProperty('padding');
+        }
+        function cancelarEdicionProducto() {
+            if (guardandoProducto || guardandoNube) return;
+            limpiarFormularioProducto();
+        }
+        function limpiarFormularioProducto() {
+            if (!puedeModulo("productos")) return;
+            document.getElementById("prod-id").value = "";
+            document.getElementById("prod-nombre").value = "";
+            document.getElementById("prod-precio").value = "";
+            reiniciarImagenProducto();
+            $l('prod-edicion-titulo').textContent = '';
+            $l('prod-edicion-titulo').classList.add('hidden');
+            $l('prod-guardar').textContent = 'Guardar Producto';
+            cerrarEditorProducto();
+        }
+
+        // ======= CLIENTES =======
+        function renderizarTablaClientes() {
+            const tbody = document.querySelector("#tbl-clientes tbody");
+            tbody.innerHTML = db.clientes.map(c => `
+                <tr>
+                    <td>${escLocal(c.cedula)}</td>
+                    <td style="font-weight:600;">${escLocal(c.nombre)}</td>
+                    <td>${escLocal(c.telefono)}</td>
+                    <td>${escLocal(c.direccion)}</td>
+                    <td style="text-align: right;">
+                        <button class="btn-secondary" style="padding: 4px 8px; font-size:0.8rem;" onclick="editarCliente('${c.id}')">✏️</button>
+                        ${c.id !== "1" ? `<button class="btn-danger" style="padding: 4px 8px; font-size:0.8rem;" onclick="eliminarCliente('${c.id}')">🗑️</button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function guardarCliente() {
+            if (!puedeModulo("clientes")) return;
+            const id = document.getElementById("cli-id").value;
+            const ced = document.getElementById("cli-cedula").value;
+            const nom = document.getElementById("cli-nombre").value;
+            const dir = document.getElementById("cli-direccion").value;
+            const tel = document.getElementById("cli-telefono").value;
+
+            if(!nom || !ced) { alert("Cédula y Nombre son obligatorios."); return; }
+
+            if(id&&!db.clientes.some(c=>c.id===id))return alert('El cliente ya no existe.');
+            const clientes=id?db.clientes.map(c=>c.id===id?{...c,cedula:ced,nombre:nom,direccion:dir,telefono:tel}:c):[...db.clientes,{id:idNubeNumerico(db.clientes),cedula:ced,nombre:nom,direccion:dir,telefono:tel}];
+            if(!await guardarCandidato({...db,clientes}))return;
+            renderizarTodo(); limpiarFormularioCliente();
+        }
+
+        function editarCliente(id) {
+            if (!puedeModulo("clientes")) return;
+            const c = db.clientes.find(x => x.id === id);
+            document.getElementById("cli-id").value = c.id;
+            document.getElementById("cli-cedula").value = c.cedula;
+            document.getElementById("cli-nombre").value = c.nombre;
+            document.getElementById("cli-direccion").value = c.direccion;
+            document.getElementById("cli-telefono").value = c.telefono;
+        }
+
+        async function eliminarCliente(id) {
+            if (!puedeModulo("clientes")) return;
+            if (id === pedidoClienteActivo) { alert("Cancele o finalice el pedido activo antes de eliminar este cliente."); return; }
+            if(confirm("¿Eliminar cliente?")) {
+                if(!await guardarCandidato({...db,clientes:db.clientes.filter(c=>c.id!==id)}))return;
+                renderizarTodo();
+            }
+        }
+
+        function limpiarFormularioCliente() {
+            if (!puedeModulo("clientes")) return;
+            document.getElementById("cli-id").value = "";
+            document.getElementById("cli-cedula").value = "";
+            document.getElementById("cli-nombre").value = "";
+            document.getElementById("cli-direccion").value = "";
+            document.getElementById("cli-telefono").value = "";
+        }
+
+        // ======= USUARIOS, RESPALDO Y CONFIGURACIÓN LOCAL =======
+        function abrirGestion(titulo,html){if(!sesionAdministrador)return;$l('gestion-titulo').textContent=titulo;$l('gestion-cuerpo').innerHTML=html;$l('modal-gestion-local').classList.remove('hidden');}
+        function cerrarGestion(){$l('modal-gestion-local').classList.add('hidden');$l('gestion-cuerpo').innerHTML='';}
+        const botonesGestion=(accion,label='Guardar')=>`<div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end"><button class="btn-secondary" style="padding:10px" onclick="cerrarGestion()">Cancelar</button><button class="btn-primary" style="padding:10px" onclick="${accion}">${label}</button></div>`;
+        const nombresNivel={pedidos:'Pedidos / caja',consulta:'Consulta',gestion:'Gestión',personalizado:'Personalizado'};
+        function renderUsuarios(){
+            if(!sesionAdministrador)return;
+            const t=document.querySelector('#tbl-usuarios tbody');t.replaceChildren();
+            for(const datos of [['admin','Administrador principal','Todos los módulos','Activo en Firebase','Gestionar en Firebase'],...listaUsuarios().map(u=>[u.usuario,nombresNivel[u.nivel]||u.nivel,(u.modulos||[]).map(m=>MODULOS_LOCAL[m]).filter(Boolean).join(', '),'Pendiente de asignación','Próxima etapa'])]){
+                const tr=t.insertRow();for(const valor of datos)tr.insertCell().textContent=valor;
+            }
+        }
+        function modalUsuario(){alert('La gestión de cuentas Firebase y permisos se habilitará en la siguiente etapa.');}
+        function cambiarClave(){alert('Gestione la contraseña en Firebase Authentication.');}
+        function limpiarBaseDatosCompletamente(){alert('El borrado total está deshabilitado en producción.');}
+        function generarBackup(){
+            if(!sesionAdministrador||guardandoNube||escrituraBloqueada)return;
+            const {usuarios,...datos}=db;
+            const copia={formato:'control_pedidos_firestore_v1',datos,usuarios:listaUsuarios()};
+            const blob=new Blob([JSON.stringify(copia,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='respaldo_produccion_firestore_'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        }
+        async function cargarRespaldo(){
+            if(!sesionAdministrador||guardandoNube)return;const campo=$l('file-restore'),file=campo.files[0];if(!file)return alert('Seleccione un archivo JSON.');const sesion=versionSesion,base=db;
+            try{const candidato=await window.calidadCloud.leerRespaldo(file);if(!sesionAdministrador||versionSesion!==sesion||db!==base)return;
+                if(!confirm('Se reemplazarán solamente los datos del entorno de producción. ¿Continuar?'))return;
+                if(await guardarCandidato(candidato)){campo.value='';restablecerPedidoGrafico();renderizarTodo();renderizarHistorial();renderUsuarios();limpiarFormularioProducto();limpiarFormularioCliente();alert('Respaldo de producción restaurado.');}
+            }catch(e){alert('Respaldo no válido: '+e.message);}
+        }
+
+            </script>
+<script>
+(() => {
+'use strict';
+
+// Mapeo de la estructura del respaldo del HTML original (control_pedidos_completo_v1).
+const COLECCIONES=['productos','clientes','pedidos','categorias','configuracion','perfiles','legado'];
+const CAMPOS_LEGADO=['pagosProveedores','ultimoCierreCaja','efectivoEnCaja','storeContact','egresosCaja','mesasDivididas','comandasPendientes'];
+const MODULOS=['pedidos','clientes','productos','dashboard'];
+const NIVELES=['pedidos','consulta','gestion','personalizado'];
+const MAX_DOCS=4000, MAX_DOC_BYTES=700000;
+
+const bytes=x=>new TextEncoder().encode(JSON.stringify(x)).length;
+const objeto=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const normal=x=>String(x).trim().toLocaleLowerCase('es');
+function exigir(ok,msg){if(!ok)throw Error(msg);}
+function validarRegistros(lista,nombre){exigir(Array.isArray(lista),'Falta la lista '+nombre);const ids=new Set();for(const x of lista){exigir(objeto(x)&&typeof x.id==='string'&&x.id.length>0&&!ids.has(x.id),'ID inválido o repetido en '+nombre);ids.add(x.id);}}
+function idDoc(id){const k='r_'+encodeURIComponent(id);exigir(new TextEncoder().encode(k).length<=1400,'Identificador demasiado largo');return k;}
+function revisarValor(v,prof=0){exigir(prof<18,'Estructura demasiado profunda');if(Array.isArray(v)){for(const x of v){exigir(!Array.isArray(x),'Firestore no admite arrays anidados directamente');revisarValor(x,prof+1);}return;}if(objeto(v)){for(const [k,x] of Object.entries(v)){exigir(!/^(?:clave(?:admin)?|password|passwd|contras[eñ]a|hash|sal|salt|adminAuth|administrador|credenciales?|accessToken|refreshToken)$/i.test(k),'Campo de credenciales no permitido en datos del negocio: '+k);exigir(k.length>0&&!/^__.*__$/.test(k),'Nombre de campo reservado');revisarValor(x,prof+1);}return;}exigir(v===null||typeof v==='string'||typeof v==='boolean'||(typeof v==='number'&&Number.isFinite(v)),'Valor incompatible con Firestore');}
+function preparar(parsed){
+ exigir(objeto(parsed),'El archivo no contiene un objeto JSON');
+ const completo=parsed.formato==='control_pedidos_completo_v1';
+ const d=completo?parsed.datos:parsed;
+ exigir(objeto(d),'No se encontró la sección datos');
+ const permitidas=['productos','clientes','pedidos','categorias','categoriasGestionadas','storeName','storeLogo','config','adminAuth','claveAdmin','usuarios',...CAMPOS_LEGADO];
+ for(const k of Object.keys(d))exigir(permitidas.includes(k),'Campo no reconocido en respaldo: '+k+'. No se enviará una copia parcial.');
+ for(const k of ['productos','clientes','pedidos'])validarRegistros(d[k],k);
+ for(const p of d.productos){exigir(typeof p.nombre==='string'&&typeof p.categoria==='string'&&Number.isFinite(p.precio)&&p.precio>=0,'Producto inválido: '+p.id);if(p.imagenProducto)exigir(typeof p.imagenProducto==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.imagenProducto),'Imagen inválida: '+p.id);}
+ for(const c of d.clientes)exigir(typeof c.nombre==='string'&&typeof c.cedula==='string','Cliente inválido: '+c.id);
+ for(const p of d.pedidos)exigir(Number.isFinite(p.total)&&Array.isArray(p.items)&&p.items.every(i=>objeto(i)&&typeof i.nombre==='string'&&Number.isFinite(i.precio)&&Number.isFinite(i.cantidad)),'Pedido inválido: '+p.id);
+ exigir(d.categorias===undefined||(Array.isArray(d.categorias)&&d.categorias.every(c=>typeof c==='string'&&c.trim()&&normal(c)!=='todas')),'Categorías inválidas');
+ exigir(d.storeName===undefined||typeof d.storeName==='string','Nombre de local inválido');
+ exigir(d.storeLogo===undefined||typeof d.storeLogo==='string','Logo inválido');
+ exigir(d.config===undefined||objeto(d.config),'Configuración inválida');
+ const usuarios=completo?parsed.usuarios:(d.usuarios||[]);validarRegistros(usuarios,'usuarios');
+ const perfiles=usuarios.map(u=>{
+  if(u.pendienteAsignacion===true && typeof u.usuario==='string' && Array.isArray(u.modulos) && u.activo===false && u.modulos.every(m=>MODULOS.includes(m))) return {id:u.id,usuario:u.usuario,nivel:NIVELES.includes(u.nivel)?u.nivel:'personalizado',activo:false,modulos:u.modulos,pendienteAsignacion:true};
+  // Formato anterior: conservar identidad, nunca contraseña ni permisos supuestos.
+  if(typeof u.nombre==='string'&&u.nombre.trim()&&Object.hasOwn(u,'clave')&&!Object.hasOwn(u,'usuario')&&!Object.hasOwn(u,'activo')&&!Object.hasOwn(u,'nivel')&&!Object.hasOwn(u,'modulos')){
+   exigir(Object.keys(u).every(k=>['id','nombre','clave'].includes(k)),'Campos de perfil antiguo no reconocidos: '+u.id);
+   return {id:u.id,usuario:u.nombre,nivel:'personalizado',activo:false,modulos:[],pendienteAsignacion:true};
+  }
+  exigir(typeof u.usuario==='string'&&u.usuario.trim()&&typeof u.activo==='boolean'&&NIVELES.includes(u.nivel)&&Array.isArray(u.modulos)&&u.modulos.length&&u.modulos.every(m=>MODULOS.includes(m)),'Perfil de usuario inválido: '+u.id);return {id:u.id,usuario:u.usuario,nivel:u.nivel,activo:false,modulos:u.modulos,pendienteAsignacion:true};
+ });
+ const cats=[...new Set([...(d.categoriasGestionadas===true&&Array.isArray(d.categorias)?[]:['Panadería','Pastelería','Otros']),...(d.categorias||[]),...d.productos.map(p=>p.categoria)])].filter(c=>typeof c==='string'&&c.trim()&&c!=='Todas');
+ const configuracion=Object.fromEntries(['storeName','storeLogo','config','categorias','categoriasGestionadas'].filter(k=>Object.hasOwn(d,k)).map(k=>[k,d[k]]));
+ const documentos=[];const agregar=(coleccion,id,dato,orden)=>{revisarValor(dato);const contenido={orden,dato};exigir(bytes(contenido)<=MAX_DOC_BYTES,'Documento demasiado grande: '+coleccion+'/'+id);documentos.push({coleccion,id:idDoc(id),contenido});};
+ for(const k of ['productos','clientes','pedidos'])d[k].forEach((x,i)=>agregar(k,x.id,x,i));
+ cats.forEach((nombre,i)=>agregar('categorias',String(i),{nombre},i));agregar('configuracion','local',configuracion,0);perfiles.forEach((x,i)=>agregar('perfiles',x.id,x,i));
+ // Guardar cada campo residual íntegro, incluyendo listas vacías, fuera de los módulos operativos.
+ const legado=CAMPOS_LEGADO.filter(k=>Object.hasOwn(d,k));
+ legado.forEach((k,i)=>agregar('legado',k,{campo:k,valor:d[k]},i));
+ exigir(documentos.length<=MAX_DOCS,'El respaldo supera '+MAX_DOCS+' documentos. No se iniciará una prueba parcial; requiere migración por lotes adicionales.');
+ return {documentos,conteos:{productos:d.productos.length,clientes:d.clientes.length,pedidos:d.pedidos.length,categorias:cats.length,configuracion:1,perfiles:perfiles.length,legado:legado.length},pendientes:perfiles.filter(u=>u.pendienteAsignacion).length,fotos:d.productos.filter(p=>p.imagenProducto).length,logo:!!d.storeLogo,formato:completo?'Respaldo completo V1':'Respaldo anterior'};
+}
+function canon(v){if(Array.isArray(v))return '['+v.map(canon).join(',')+']';if(objeto(v))return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';return JSON.stringify(v);}
+function lotes(ds){const out=[];let lote=[],peso=0;for(const d of ds){const n=bytes(d);if(lote.length>=100||peso+n>3000000){out.push(lote);lote=[];peso=0;}lote.push(d);peso+=n;}if(lote.length)out.push(lote);return out;}
+
+const config={apiKey:'AIzaSyDWxtDLzUmQqv0ov2PKpYvKI4AHE722yXU',authDomain:'calidadpedidos-a74a9.firebaseapp.com',projectId:'calidadpedidos-a74a9',storageBucket:'calidadpedidos-a74a9.firebasestorage.app',messagingSenderId:'1042511725361',appId:'1:1042511725361:web:f59329854ca13ee7f02610'};
+const ADMIN='7rECQvX5QLeadETzf44JxQx8qiC3',sdk='https://www.gstatic.com/firebasejs/13.4.0/';
+const RUTA=['calidad_produccion','v1'];
+let servicios=null,iniciando=null,revision=null,documentosActuales=null;
+function revisarDatos(d){
+ for(const k of ['productos','clientes','pedidos'])for(const x of d[k]) exigir(/^[A-Za-z0-9_-]{1,120}$/.test(x.id),'Identificador incompatible en '+k);
+ exigir(!d.storeLogo||/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(d.storeLogo),'Formato de logo no válido');
+ for(const p of d.productos) if(p.imagenProducto) exigir(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.imagenProducto),'Imagen no válida');
+ return d;
+}
+function reconstruir(ds){
+ const list=k=>ds.filter(d=>d.coleccion===k).sort((a,b)=>a.contenido.orden-b.contenido.orden).map(x=>x.contenido.dato);
+ const cfg=list('configuracion');exigir(cfg.length===1,'Configuración ausente o duplicada en Firestore');
+ const categorias=list('categorias').map(c=>c.nombre);
+ const legado=Object.fromEntries(list('legado').map(x=>[x.campo,x.valor]));
+ const d={...legado,...cfg[0],productos:list('productos'),clientes:list('clientes'),pedidos:list('pedidos'),usuarios:list('perfiles'),categorias,categoriasGestionadas:true};
+ d.storeName=d.storeName||'PANADERÍA EL HORNO';d.storeLogo=d.storeLogo||'';
+ return revisarDatos(d);
+}
+function empaquetar(d){
+ revisarDatos(d);const {usuarios,...datos}=d;
+ return preparar({formato:'control_pedidos_completo_v1',datos,usuarios:usuarios||[]}).documentos;
+}
+async function leerRespaldo(file){
+ exigir(file&&file.size<=40*1024*1024,'Seleccione un respaldo JSON válido (máximo 40 MiB)');
+ const p=JSON.parse(await file.text());
+ if(p.formato==='control_pedidos_firestore_v1')p.formato='control_pedidos_completo_v1';
+ return reconstruir(preparar(p).documentos);
+}
+async function iniciar(){
+ if(servicios)return servicios;
+ if(!iniciando)iniciando=(async()=>{
+  const [a,b,f]=await Promise.all([import(sdk+'firebase-app.js'),import(sdk+'firebase-auth.js'),import(sdk+'firebase-firestore.js')]);
+  const app=a.initializeApp(config,'calidad-produccion-v1'),auth=b.getAuth(app);await b.setPersistence(auth,b.inMemoryPersistence);
+  const fs=f.getFirestore(app),raiz=f.doc(fs,...RUTA);
+  servicios={b,f,auth,fs,raiz};return servicios;
+ })().catch(e=>{iniciando=null;throw e;});
+ return iniciando;
+}
+function claveDoc(d){return d.coleccion+'/'+d.id;}
+function cambiosEntre(antes,despues){
+ const a=new Map(antes.map(d=>[claveDoc(d),d])),b=new Map(despues.map(d=>[claveDoc(d),d]));
+ const cambios=[];
+ for(const [k,d] of a) if(!b.has(k))cambios.push({tipo:'delete',...d});
+ for(const [k,d] of b) if(!a.has(k)||canon(a.get(k).contenido)!==canon(d.contenido))cambios.push({tipo:'set',...d});
+ return cambios;
+}
+async function leerServidor(){
+ const {f,raiz}=servicios;const primero=await f.getDocFromServer(raiz);
+ if(!primero.exists())return null;
+ const meta=primero.data();exigir(meta.tipo==='produccion_v1'&&Number.isSafeInteger(meta.revision),'Entorno de producción incompatible');
+ const snaps=await Promise.all(COLECCIONES.map(async k=>({k,s:await f.getDocsFromServer(f.collection(raiz,k))})));
+ const ds=snaps.flatMap(({k,s})=>s.docs.map(x=>({coleccion:k,id:x.id,contenido:x.data()})));
+ const ultimo=await f.getDocFromServer(raiz);exigir(ultimo.exists()&&ultimo.data().revision===meta.revision,'La base cambió durante la lectura. Vuelva a ingresar.');
+ exigir(ds.length===meta.documentos,'Cantidad de documentos distinta a la registrada. No se abrirá una copia parcial.');
+ const d=reconstruir(ds);empaquetar(d);revision=meta.revision;documentosActuales=ds;return d;
+}
+async function persistir(ds,esperada){
+ const {f,fs,raiz,auth}=servicios;exigir(auth.currentUser?.uid===ADMIN,'Administrador no autenticado');
+ const cambios=cambiosEntre(documentosActuales||[],ds);
+ exigir(cambios.length<=100&&bytes(cambios)<=3000000,'La operación supera el límite de esta etapa (100 cambios / 3 MB). No se ha escrito nada.');
+ if(esperada!==null&&!cambios.length)return;
+ const siguiente=(esperada??0)+1;
+ try{
+  await f.runTransaction(fs,async t=>{
+   const s=await t.get(raiz);
+   exigir(esperada===null?!s.exists():s.exists()&&s.data().tipo==='produccion_v1'&&s.data().revision===esperada,'Datos modificados por otra sesión. Vuelva a ingresar.');
+   for(const d of cambios){const ref=f.doc(f.collection(raiz,d.coleccion),d.id);if(d.tipo==='delete')t.delete(ref);else t.set(ref,d.contenido);}
+   t.set(raiz,{tipo:'produccion_v1',revision:siguiente,documentos:ds.length});
+  });
+ }catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
+ revision=siguiente;documentosActuales=ds;
+}
+async function entrar(correo,clave,archivo,estado){
+ const {b,auth,f,raiz}=await iniciar();await b.signOut(auth);revision=null;documentosActuales=null;
+ const cred=await b.signInWithEmailAndPassword(auth,correo,clave);exigir(cred.user.uid===ADMIN,'Solo se permite al administrador principal.');
+ estado('Leyendo datos del servidor…');let d=await leerServidor();
+ if(d){if(archivo)estado('El respaldo seleccionado no reemplazó los datos existentes.');return d;}
+ exigir(archivo,'No existe una copia de producción. Seleccione el respaldo JSON en esta pantalla e ingrese nuevamente.');
+ exigir(!!globalThis.crypto?.subtle,'Abra el aplicativo mediante HTTPS o localhost para verificar el respaldo.');
+ const huella=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await archivo.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('');
+ exigir(huella==='da2cdbebe8b45e3514a676a69acbb5f282cd4f2f7fda0bbdf33a1ddf62d99ebd','Solo se permite inicializar con el último respaldo aprobado.');
+ d=await leerRespaldo(archivo);const ds=empaquetar(d);
+ // No use an existing orphaned namespace or overwrite a prior copy.
+ for(const k of COLECCIONES){const s=await f.getDocsFromServer(f.collection(raiz,k));exigir(s.empty,'La ruta de producción contiene documentos sin cabecera; no se sobrescribirán.');}
+ exigir(confirm('Se creará la base de producción en Firestore con '+ds.length+' documentos. No se modificarán los datos de pruebas ni otras colecciones. ¿Continuar?'),'Inicialización cancelada');
+ estado('Creando base de producción…');await persistir(ds,null);
+ estado('Verificando copia desde el servidor…');const cargada=await leerServidor();exigir(cargada&&canon(cargada)===canon(d),'No se pudo comprobar que la copia sea idéntica.');return cargada;
+}
+async function guardar(d){exigir(revision!==null&&documentosActuales!==null,'No existe una sesión de datos válida');await persistir(empaquetar(d),revision);}
+async function salir(){revision=null;documentosActuales=null;if(servicios)await servicios.b.signOut(servicios.auth);}
+window.calidadCloud={entrar,guardar,salir,leerRespaldo};
+})();
+
+</script>
+</body>
+</html>
