@@ -778,10 +778,9 @@
         <div class="modal-content acceso-amplio">
             <h3 style="color:var(--pos-blue-header);margin-top:0">Ingreso al Control de Pedidos</h3>
             <p id="aviso-login"></p>
-            <div class="form-group"><label for="login-usuario">Correo de Firebase</label><input id="login-usuario" type="email" autocomplete="username"></div>
+            <div class="form-group"><label for="login-usuario">Correo electrónico</label><input id="login-usuario" type="email" autocomplete="username"></div>
             <div class="form-group"><label for="input-clave-admin">Contraseña</label><input type="password" id="input-clave-admin" autocomplete="current-password" onkeydown="if(event.key==='Enter')verificarClaveAdmin()"></div>
-            <div class="form-group"><label for="nube-respaldo-inicial">Respaldo JSON (solo para inicializar la primera vez)</label><input type="file" id="nube-respaldo-inicial" accept=".json,application/json"><small>Se creará una base de producción aislada de las pruebas.</small></div>
-            <button id="nube-ingresar" class="btn-primary" style="padding:10px 20px" onclick="verificarClaveAdmin()">Ingresar</button><p id="nube-estado" role="status"></p>
+            <button id="nube-ingresar" class="btn-primary" style="padding:10px 20px" onclick="verificarClaveAdmin()">Ingresar</button><p id="nube-estado" role="status" style="margin-bottom:0"></p>
         </div>
     </div>
     <div id="modal-gestion-local" class="modal-overlay hidden"><div class="modal-content acceso-amplio"><h3 id="gestion-titulo" style="color:var(--pos-blue-header);margin-top:0"></h3><div id="gestion-cuerpo"></div></div></div>
@@ -1056,7 +1055,7 @@
             if(usuarioActual){mostrarInicioModulos();return;}
             $l('aplicativo').style.visibility='hidden';
             $l('login-usuario').value='';$l('input-clave-admin').value='';
-            $l('aviso-login').textContent='Ingrese con su cuenta autorizada de Firebase.';
+            $l('aviso-login').textContent='Ingrese con su cuenta autorizada.';
             $l('modal-clave').classList.remove('hidden');$l('login-usuario').focus();
         }
         function cerrarModalClave(){if(sesionAdministrador||usuarioActual)$l('modal-clave').classList.add('hidden');}
@@ -1065,10 +1064,10 @@
             try {
                 const correo=$l('login-usuario').value.trim(),clave=$l('input-clave-admin').value;
                 if(!correo||!clave){alert('Ingrese correo y contraseña.');return;}
-                const archivo=$l('nube-respaldo-inicial').files[0];$l('input-clave-admin').value='';
+                const archivo=undefined;$l('input-clave-admin').value='';
                 estadoNube('Autenticando y consultando Firestore…');
                 db=await window.calidadCloud.entrar(correo,clave,archivo,estadoNube);
-                sesionAdministrador=window.calidadCloud.esAdmin();usuarioActual=sesionAdministrador?null:db.usuarios[0];escrituraBloqueada=false;versionSesion++;$l('nube-respaldo-inicial').value='';
+                sesionAdministrador=window.calidadCloud.esAdmin();usuarioActual=sesionAdministrador?null:db.usuarios[0];escrituraBloqueada=false;versionSesion++;
                 renderizarTodo();renderizarHistorial();limpiarFormularioProducto();limpiarFormularioCliente();
                 cerrarModalClave();$l('aplicativo').style.visibility='';mostrarInicioModulos();estadoNube('');
             }catch(e){sesionAdministrador=false;usuarioActual=null;vaciarDbNube();try{await window.calidadCloud?.salir();}catch(_){} estadoNube('Error: '+e.message);alert('No se pudo iniciar sesión: '+e.message);}
@@ -2287,7 +2286,7 @@ async function entrar(correo,clave,archivo,estado){
  const cred=await b.signInWithEmailAndPassword(auth,correo,clave);if(cred.user.uid!==ADMIN)return leerEmpleado(cred.user.uid);
  estado('Leyendo datos del servidor…');let d=await leerServidor();
  if(d){if(archivo)estado('El respaldo seleccionado no reemplazó los datos existentes.');return d;}
- exigir(archivo,'No existe una copia de producción. Seleccione el respaldo JSON en esta pantalla e ingrese nuevamente.');
+ exigir(archivo,'No existe una copia de producción. Contacte al administrador.');
  exigir(!!globalThis.crypto?.subtle,'Abra el aplicativo mediante HTTPS o localhost para verificar el respaldo.');
  const huella=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await archivo.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('');
  exigir(huella==='da2cdbebe8b45e3514a676a69acbb5f282cd4f2f7fda0bbdf33a1ddf62d99ebd','Solo se permite inicializar con el último respaldo aprobado.');
