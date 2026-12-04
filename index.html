@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <script>
+        // Retirar exclusivamente la referencia de ChatGPT sin recargar la pagina.
+        (() => {
+            const url = new URL(window.location.href);
+            if (url.searchParams.getAll('utm_source').includes('chatgpt.com')) {
+                url.searchParams.delete('utm_source', 'chatgpt.com');
+                try { window.history.replaceState(window.history.state, '', url.href); }
+                catch (error) { console.warn('No se pudo limpiar la URL:', error); }
+            }
+        })();
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Pedidos - Panadería & Pastelería TOUCH</title>
