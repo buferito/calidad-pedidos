@@ -599,6 +599,7 @@
                         </div>
                         <button class="btn-primary" onclick="iniciarPedidoGrafico()">Iniciar pedido</button>
                         <button type="button" id="pedido-btn-nuevo-cliente" class="btn-secondary hidden" onclick="abrirClienteDesdePedido()">+ Nuevo cliente</button>
+                        <button type="button" id="pedido-btn-reimprimir" class="btn-secondary hidden" onclick="abrirMisTickets()" style="margin-top:8px">🧾 Reimprimir ticket de pedido</button>
                     </div>
                     <input type="number" id="ped-cantidad" min="1" value="1" class="hidden">
                     <select id="ped-producto" class="hidden"></select>
@@ -978,6 +979,20 @@
         </div>
     </div>
 
+    <div id="modal-mis-tickets" class="modal-overlay hidden">
+        <div class="modal-content acceso-amplio" role="dialog" aria-modal="true" aria-labelledby="mis-tickets-titulo">
+            <h3 id="mis-tickets-titulo" style="color:var(--pos-blue-header);margin-top:0">Reimprimir ticket de pedido</h3>
+            <p style="font-size:.9rem">Solo pedidos registrados por su usuario. Para compartir, seleccione Guardar como PDF en la impresión y adjunte el archivo en WhatsApp.</p>
+            <div class="form-group"><label for="mis-tickets-buscar">Buscar por número de pedido o cliente</label><input id="mis-tickets-buscar" type="search" oninput="renderMisTickets()" autocomplete="off"></div>
+            <p id="mis-tickets-estado" role="status" style="font-size:.9rem;overflow-wrap:anywhere"></p>
+            <div id="mis-tickets-lista" style="display:grid;gap:8px"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px">
+                <button type="button" class="btn-secondary" style="padding:10px" onclick="cargarMisTickets()">Actualizar</button>
+                <button type="button" class="btn-secondary" style="padding:10px" onclick="cerrarMisTickets()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Área de Impresión Oculta -->
     <div id="print-area"></div>
     <div id="nube-ocupada" class="modal-overlay hidden" style="z-index:3000" role="status"><div class="modal-content"><strong>Guardando y verificando en Firestore…</strong><p>No cierres esta página hasta recibir la confirmación.</p></div></div>
@@ -1162,6 +1177,7 @@
             document.querySelectorAll('.solo-administrador').forEach(b=>b.classList.toggle('hidden',!sesionAdministrador));
             document.querySelectorAll('[data-modulo]').forEach(b=>b.classList.toggle('hidden',!puedeModulo(b.dataset.modulo)));
             $l('pedido-btn-nuevo-cliente').classList.toggle('hidden',!puedeModulo('pedidos')||!puedeModulo('clientes'));
+            $l('pedido-btn-reimprimir').classList.toggle('hidden',sesionAdministrador||!puedeModulo('pedidos'));
         }
         function mostrarInicioModulos() {
             if(!sesionAdministrador&&!usuarioActual){abrirAdministrador();return;}
@@ -1212,6 +1228,8 @@
             if(guardandoNube||autenticando)return;
             if(!forzar&&carrito.length&&!confirm('Hay un pedido sin guardar. ¿Cerrar sesión y descartarlo?'))return;
             detenerSincronizacionPedidos();
+            cerrarMisTickets();
+            $l('print-area').replaceChildren();
             versionSesion++;sesionAdministrador=false;usuarioActual=null;restablecerPedidoGrafico();
             for(const id of ['modal-checkout','modal-imprimir','modal-producto-pedido','modal-gestion-local'])$l(id).classList.add('hidden');
             $l('gestion-cuerpo').innerHTML='';$l('prod-categoria-nueva').value='';$l('clv-actual').value='';$l('clv-nueva').value='';$l('clv-confirmar').value='';idPedidoReciente=null;
@@ -1715,11 +1733,69 @@
         // ======= IMPRESIÓN =======
         function cerrarModalImprimir() { document.getElementById("modal-imprimir").classList.add("hidden"); }
 
+        // Consulta separada: nunca mezclar el historial de reimpresión con la base de escritura del empleado.
+        let misTickets=[], versionMisTickets=0, consultandoMisTickets=false, impresionTicketEnCurso=false;
+        function puedeReimprimirPropios(){return !sesionAdministrador&&!!usuarioActual&&puedeModulo('pedidos');}
+        function modalMisTicketsVigente(sesion,version){return versionSesion===sesion&&versionMisTickets===version&&puedeReimprimirPropios()&&!$l('modal-mis-tickets').classList.contains('hidden');}
+        function cerrarMisTickets(){versionMisTickets++;consultandoMisTickets=false;misTickets=[];$l('modal-mis-tickets').classList.add('hidden');$l('mis-tickets-lista').replaceChildren();$l('mis-tickets-buscar').value='';$l('mis-tickets-estado').textContent='';}
+        function abrirMisTickets(){
+            if(!puedeReimprimirPropios()||guardandoNube||pedidoClienteActivo||carrito.length||$l('tab-nuevo-pedido').classList.contains('hidden'))return;
+            cerrarMisTickets();$l('modal-mis-tickets').classList.remove('hidden');cargarMisTickets();
+        }
+        async function cargarMisTickets(){
+            if(!puedeReimprimirPropios()||consultandoMisTickets||$l('modal-mis-tickets').classList.contains('hidden'))return;
+            const sesion=versionSesion,version=++versionMisTickets;
+            consultandoMisTickets=true;misTickets=[];renderMisTickets();$l('mis-tickets-estado').textContent='Consultando sus pedidos en Firestore…';
+            try{
+                const pedidos=await window.calidadCloud.leerMisPedidos();
+                if(!modalMisTicketsVigente(sesion,version))return;
+                misTickets=pedidos.filter(p=>p.usuarioId===usuarioActual.id).sort((a,b)=>String(b.fechaRegistro||'').localeCompare(String(a.fechaRegistro||''))||b.id.localeCompare(a.id));
+                $l('mis-tickets-estado').textContent=misTickets.length+' pedido(s) registrados por usted.';
+                renderMisTickets();
+            }catch(e){if(modalMisTicketsVigente(sesion,version))$l('mis-tickets-estado').textContent='No se pudieron consultar sus pedidos. Revise su conexión y los permisos de Firestore. '+(e.code||e.message);}
+            finally{if(versionMisTickets===version)consultandoMisTickets=false;}
+        }
+        function nombreArchivoTicket(pedido){return 'Ticket-'+String(pedido.id).replace(/[^A-Za-z0-9_-]/g,'_');}
+        function renderMisTickets(){
+            const cont=$l('mis-tickets-lista');cont.replaceChildren();
+            if(!puedeReimprimirPropios()||$l('modal-mis-tickets').classList.contains('hidden'))return;
+            const q=nombreNormal($l('mis-tickets-buscar').value);
+            for(const p of misTickets){
+                if(p.usuarioId!==usuarioActual.id)continue;
+                const cliente=db.clientes.find(c=>c.id===p.clienteId)?.nombre||'Cliente no disponible en la sesión';
+                if(!nombreNormal(p.id+' '+cliente).includes(q))continue;
+                const fila=document.createElement('div');fila.style.cssText='border:1px solid var(--border);border-radius:8px;padding:10px;display:grid;gap:6px;overflow-wrap:anywhere';
+                const titulo=document.createElement('strong');titulo.textContent=p.id+' · $'+p.total.toFixed(2);
+                const detalle=document.createElement('span');detalle.textContent=cliente+' · '+(p.fechaRegistro?new Date(p.fechaRegistro).toLocaleString('es-EC',{timeZone:'America/Guayaquil'}):'Sin fecha');
+                const archivo=document.createElement('small');archivo.textContent='PDF: '+nombreArchivoTicket(p)+'.pdf';
+                const boton=document.createElement('button');boton.type='button';boton.className='btn-primary';boton.style.padding='10px';boton.textContent='🧾 Imprimir ticket / Guardar PDF';boton.onclick=()=>imprimirTicketPropio(p.id);
+                fila.append(titulo,detalle,archivo,boton);cont.append(fila);
+            }
+            if(!cont.children.length&&!consultandoMisTickets)cont.textContent='No hay pedidos que coincidan.';
+        }
+        async function imprimirTicketPropio(id){
+            if(!puedeReimprimirPropios()||consultandoMisTickets||impresionTicketEnCurso||guardandoNube||$l('modal-mis-tickets').classList.contains('hidden')||!misTickets.some(p=>p.id===id&&p.usuarioId===usuarioActual.id))return;
+            const sesion=versionSesion,version=versionMisTickets;
+            consultandoMisTickets=true;$l('mis-tickets-estado').textContent='Verificando el pedido en Firestore…';
+            try{
+                const {pedido,cliente}=await window.calidadCloud.leerTicketPropio(id);
+                if(!modalMisTicketsVigente(sesion,version)||pedido.usuarioId!==usuarioActual.id)return;
+                imprimirDocumentoPedido(pedido,cliente,'ticket');
+                $l('mis-tickets-estado').textContent='Nombre sugerido del PDF: '+nombreArchivoTicket(pedido)+'.pdf';
+            }catch(e){if(modalMisTicketsVigente(sesion,version))$l('mis-tickets-estado').textContent='No se pudo recuperar el ticket: '+(e.code||e.message);}
+            finally{if(versionMisTickets===version)consultandoMisTickets=false;}
+        }
         function imprimirFactura(idPedido, formato) {
-            if (!sesionAdministrador && (!puedeModulo('pedidos') || idPedido !== idPedidoReciente || $l('modal-imprimir').classList.contains('hidden'))) return;
+            if (!sesionAdministrador && (!puedeModulo('pedidos') || formato!=='ticket' || idPedido !== idPedidoReciente || $l('modal-imprimir').classList.contains('hidden'))) return;
             const pedido = db.pedidos.find(p => p.id === idPedido);
-            if(!pedido) return;
+            if(!pedido || (!sesionAdministrador&&pedido.usuarioId!==usuarioActual?.id)) return;
             const cliente = db.clientes.find(c => c.id === pedido.clienteId);
+            imprimirDocumentoPedido(pedido,cliente,formato);
+        }
+        function imprimirDocumentoPedido(pedido,cliente,formato){
+            if(impresionTicketEnCurso)return;
+            if(!cliente){alert('No se encuentra el cliente de este pedido. Consulte al administrador.');return;}
+            if(!sesionAdministrador&&(!puedeReimprimirPropios()||pedido.usuarioId!==usuarioActual.id||formato!=='ticket'))return;
             
             const area = document.getElementById("print-area");
             
@@ -1842,9 +1918,14 @@
                 `;
             }
             area.innerHTML = html;
+            impresionTicketEnCurso=true;
+            const sesionImpresion=versionSesion;
             setTimeout(() => {
-                window.print();
-                document.body.className = "";
+                if(versionSesion!==sesionImpresion||(!sesionAdministrador&&!puedeReimprimirPropios())){document.body.className="";area.replaceChildren();impresionTicketEnCurso=false;return;}
+                const tituloAnterior=document.title;
+                if(formato==='ticket')document.title=nombreArchivoTicket(pedido);
+                try{window.print();}
+                finally{document.title=tituloAnterior;document.body.className="";impresionTicketEnCurso=false;}
             }, 100);
         }
 
@@ -2701,6 +2782,34 @@ async function leerEmpleado(uid){
  ds.push({coleccion:'perfiles',id:perfil.id,contenido:perfil.data()});
  baseEmpleado=reconstruir(ds);metaEmpleado=m.data();revision=metaEmpleado.revision;return structuredClone(baseEmpleado);
 }
+// Solo lectura de los pedidos propios. No modifica baseEmpleado ni revision.
+async function perfilTicketsEmpleado(){
+ const {f,raiz,auth}=servicios||{};
+ const uid=auth?.currentUser?.uid;
+ exigir(uid&&uid!==ADMIN,'Usuario no autenticado');
+ const acceso=await f.getDocFromServer(f.doc(raiz,'accesos',uid));
+ exigir(acceso.exists(),'Cuenta sin asignar');
+ const perfil=await f.getDocFromServer(f.doc(raiz,'perfiles',acceso.data().perfil));
+ const u=perfil.data()?.dato;
+ exigir(auth.currentUser?.uid===uid&&u?.uid===uid&&u.activo===true&&Array.isArray(u.modulos)&&u.modulos.includes('pedidos'),'Sin permiso para reimprimir pedidos');
+ return u;
+}
+async function leerMisPedidos(){
+ const u=await perfilTicketsEmpleado(),{f,raiz,auth}=servicios;
+ const snap=await f.getDocsFromServer(f.query(f.collection(raiz,'pedidos'),f.where('dato.usuarioId','==',u.id)));
+ exigir(auth.currentUser?.uid===u.uid,'Sesión finalizada');
+ return snap.docs.map(x=>x.data().dato).filter(p=>p?.usuarioId===u.id);
+}
+async function leerTicketPropio(id){
+ const u=await perfilTicketsEmpleado(),{f,raiz,auth}=servicios;
+ const snap=await f.getDocFromServer(f.doc(raiz,'pedidos',idDoc(id)));
+ const pedido=snap.data()?.dato;
+ exigir(pedido?.id===id&&pedido.usuarioId===u.id,'Pedido no disponible para este usuario');
+ const cli=await f.getDocFromServer(f.doc(raiz,'clientes',idDoc(pedido.clienteId)));
+ const cliente=cli.data()?.dato;
+ exigir(auth.currentUser?.uid===u.uid&&cliente?.id===pedido.clienteId,'Cliente no disponible o sesión finalizada');
+ return {pedido,cliente};
+}
 async function guardarEmpleado(d){
  const {f,fs,raiz,auth}=servicios;const u=baseEmpleado?.usuarios[0];exigir(u&&u.uid===auth.currentUser?.uid,'Sesión inválida');
  const a=baseEmpleado;const ks=Object.keys(d);exigir(ks.length===Object.keys(a).length,'Estructura modificada');
@@ -2757,7 +2866,7 @@ async function crearCuentaEmpleado(correo,clave,existente=false){
  }
 }
 async function salir(){revision=null;documentosActuales=null;baseEmpleado=null;metaEmpleado=null;if(servicios)await servicios.b.signOut(servicios.auth);}
-window.calidadCloud={entrar,guardar,salir,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
+window.calidadCloud={entrar,guardar,salir,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,leerMisPedidos,leerTicketPropio,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
 })();
 
 </script>
