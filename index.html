@@ -498,6 +498,7 @@
             <nav aria-label="Navegación principal">
                 <button id="menu-btn-nuevo-pedido" data-modulo="pedidos" onclick="cambiarPestana('nuevo-pedido')">📝 Pedidos</button>
                 <button id="menu-btn-clientes" data-modulo="clientes" onclick="cambiarPestana('clientes')">👥 Clientes</button>
+                <button id="menu-btn-mis-tickets" class="solo-historial-propio hidden" onclick="abrirMisTickets()">📜 Historial de pedidos</button>
                 <button id="menu-btn-productos" data-modulo="productos" onclick="cambiarPestana('productos')">📦 Productos</button>
                 <button id="menu-btn-inicio" class="active" onclick="mostrarInicioModulos()">👤 Mis módulos</button>
                 <button id="menu-btn-acceso" onclick="cerrarSesionLocal()">Cerrar sesión</button>
@@ -514,6 +515,7 @@
                 <div class="menu-tarjetas">
                     <button data-modulo="pedidos" onclick="cambiarPestana('nuevo-pedido')">📝 Pedidos</button>
                     <button data-modulo="clientes" onclick="cambiarPestana('clientes')">👥 Clientes</button>
+                    <button class="solo-historial-propio hidden" onclick="abrirMisTickets()">📜 Historial de pedidos</button>
                     <button data-modulo="productos" onclick="cambiarPestana('productos')">📦 Productos</button>
                     <button class="solo-administrador hidden" onclick="abrirModuloAdmin('historial')">📜 Historial de pedidos</button>
                     <button class="solo-administrador hidden" onclick="abrirModuloAdmin('estado-pedidos')">📦 Estado de pedidos</button>
@@ -612,6 +614,20 @@
                     </div>
                 </div>
 
+                <!-- Historial de pedidos propios: consulta e impresión, sin edición. -->
+                <div id="tab-mis-tickets" class="tab-section hidden" style="overflow-y:auto;">
+                    <div class="panel-card" aria-labelledby="mis-tickets-titulo">
+                        <div class="menu-panel-cabecera">
+                            <h2 id="mis-tickets-titulo" style="color:var(--pos-blue-header);margin:0">Historial de pedidos</h2>
+                            <button type="button" class="btn-secondary" style="padding:10px" onclick="cargarMisTickets()">Actualizar</button>
+                        </div>
+                        <p style="font-size:.9rem">Solo pedidos registrados por su usuario. Para compartir, seleccione Guardar como PDF en la impresión y adjunte el archivo en WhatsApp.</p>
+                        <div class="form-group"><label for="mis-tickets-buscar">Buscar por número de pedido o cliente</label><input id="mis-tickets-buscar" type="search" oninput="renderMisTickets()" autocomplete="off"></div>
+                        <p id="mis-tickets-estado" role="status" style="font-size:.9rem;overflow-wrap:anywhere"></p>
+                        <div id="mis-tickets-lista" style="display:grid;gap:8px"></div>
+                    </div>
+                </div>
+
                 <!-- PESTAÑA: ADMINISTRADOR (Agrupa Dashboard, Historial y Respaldo/Clave) -->
                 <div id="tab-administrador" class="tab-section hidden">
                     <!-- Menú Interno Administrador -->
@@ -705,6 +721,7 @@
                                         <th>N° Pedido</th>
                                         <th>Fecha/Hora</th>
                                         <th>Cliente</th>
+                                        <th>Sucursal de retiro</th>
                                         <th>Artículos</th>
                                         <th>Total</th>
                                         <th style="text-align: right;">Acciones</th>
@@ -979,20 +996,6 @@
         </div>
     </div>
 
-    <div id="modal-mis-tickets" class="modal-overlay hidden">
-        <div class="modal-content acceso-amplio" role="dialog" aria-modal="true" aria-labelledby="mis-tickets-titulo">
-            <h3 id="mis-tickets-titulo" style="color:var(--pos-blue-header);margin-top:0">Reimprimir ticket de pedido</h3>
-            <p style="font-size:.9rem">Solo pedidos registrados por su usuario. Para compartir, seleccione Guardar como PDF en la impresión y adjunte el archivo en WhatsApp.</p>
-            <div class="form-group"><label for="mis-tickets-buscar">Buscar por número de pedido o cliente</label><input id="mis-tickets-buscar" type="search" oninput="renderMisTickets()" autocomplete="off"></div>
-            <p id="mis-tickets-estado" role="status" style="font-size:.9rem;overflow-wrap:anywhere"></p>
-            <div id="mis-tickets-lista" style="display:grid;gap:8px"></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px">
-                <button type="button" class="btn-secondary" style="padding:10px" onclick="cargarMisTickets()">Actualizar</button>
-                <button type="button" class="btn-secondary" style="padding:10px" onclick="cerrarMisTickets()">Cerrar</button>
-            </div>
-        </div>
-    </div>
-
     <!-- Área de Impresión Oculta -->
     <div id="print-area"></div>
     <div id="nube-ocupada" class="modal-overlay hidden" style="z-index:3000" role="status"><div class="modal-content"><strong>Guardando y verificando en Firestore…</strong><p>No cierres esta página hasta recibir la confirmación.</p></div></div>
@@ -1177,10 +1180,12 @@
             document.querySelectorAll('.solo-administrador').forEach(b=>b.classList.toggle('hidden',!sesionAdministrador));
             document.querySelectorAll('[data-modulo]').forEach(b=>b.classList.toggle('hidden',!puedeModulo(b.dataset.modulo)));
             $l('pedido-btn-nuevo-cliente').classList.toggle('hidden',!puedeModulo('pedidos')||!puedeModulo('clientes'));
-            $l('pedido-btn-reimprimir').classList.toggle('hidden',sesionAdministrador||!puedeModulo('pedidos'));
+            $l('pedido-btn-reimprimir').classList.toggle('hidden',!puedeReimprimirPropios());
+            document.querySelectorAll('.solo-historial-propio').forEach(b=>b.classList.toggle('hidden',!puedeReimprimirPropios()));
         }
         function mostrarInicioModulos() {
             if(!sesionAdministrador&&!usuarioActual){abrirAdministrador();return;}
+            cerrarMisTickets();
             document.querySelectorAll('.tab-section,.sub-admin-section').forEach(sec=>sec.classList.add('hidden'));
             $l('aplicativo').classList.remove('vista-pedidos');$l('aplicativo').classList.add('vista-modulos');
             $l('menu-lateral').classList.remove('hidden');$l('menu-inicio').classList.remove('hidden');$l('contenido-modulos').classList.add('hidden');
@@ -1188,8 +1193,9 @@
         }
         function cambiarPestana(idTab) {
             if(idTab==='administrador'){abrirAdministrador();return;}
-            const m={'nuevo-pedido':'pedidos',productos:'productos',clientes:'clientes'}[idTab];
-            if(!m||!exigirModulo(m))return;
+            const m={'nuevo-pedido':'pedidos',productos:'productos',clientes:'clientes','mis-tickets':'pedidos'}[idTab];
+            if(!m||!exigirModulo(m)||(idTab==='mis-tickets'&&!puedeReimprimirPropios()))return;
+            cerrarMisTickets();
             const esPedido=idTab==='nuevo-pedido';
             $l('aplicativo').classList.toggle('vista-modulos',!esPedido);$l('aplicativo').classList.toggle('vista-pedidos',esPedido);
             $l('menu-lateral').classList.remove('hidden');$l('menu-inicio').classList.add('hidden');$l('contenido-modulos').classList.remove('hidden');
@@ -1197,6 +1203,7 @@
             $l('tab-'+idTab).classList.remove('hidden');seleccionarMenuLateral(idTab);actualizarMenuPorRol();
             if(esPedido){actualizarVistaPedido();renderizarGridProductos();}
             if(idTab==='productos')actualizarVistaImagenProducto();
+            if(idTab==='mis-tickets')cargarMisTickets();
         }
         function abrirAdministrador() {
             if(sesionAdministrador){mostrarInicioModulos();return;}
@@ -1244,6 +1251,7 @@
         }
         function abrirModuloAdmin(sub){
             if(!moduloAdminValido(sub)){alert('No tiene permiso para este módulo.');return;}
+            cerrarMisTickets();
             $l('aplicativo').classList.remove('vista-pedidos');$l('aplicativo').classList.add('vista-modulos');
             $l('menu-lateral').classList.remove('hidden');$l('menu-inicio').classList.add('hidden');$l('contenido-modulos').classList.remove('hidden');
             document.querySelectorAll('.tab-section').forEach(t=>t.classList.add('hidden'));$l('tab-administrador').classList.remove('hidden');seleccionarMenuLateral('inicio');mostrarSubAdmin(sub);
@@ -1736,14 +1744,14 @@
         // Consulta separada: nunca mezclar el historial de reimpresión con la base de escritura del empleado.
         let misTickets=[], versionMisTickets=0, consultandoMisTickets=false, impresionTicketEnCurso=false;
         function puedeReimprimirPropios(){return !sesionAdministrador&&!!usuarioActual&&puedeModulo('pedidos');}
-        function modalMisTicketsVigente(sesion,version){return versionSesion===sesion&&versionMisTickets===version&&puedeReimprimirPropios()&&!$l('modal-mis-tickets').classList.contains('hidden');}
-        function cerrarMisTickets(){versionMisTickets++;consultandoMisTickets=false;misTickets=[];$l('modal-mis-tickets').classList.add('hidden');$l('mis-tickets-lista').replaceChildren();$l('mis-tickets-buscar').value='';$l('mis-tickets-estado').textContent='';}
+        function modalMisTicketsVigente(sesion,version){return versionSesion===sesion&&versionMisTickets===version&&puedeReimprimirPropios()&&!$l('tab-mis-tickets').classList.contains('hidden');}
+        function cerrarMisTickets(){versionMisTickets++;consultandoMisTickets=false;misTickets=[];$l('tab-mis-tickets').classList.add('hidden');$l('mis-tickets-lista').replaceChildren();$l('mis-tickets-buscar').value='';$l('mis-tickets-estado').textContent='';}
         function abrirMisTickets(){
-            if(!puedeReimprimirPropios()||guardandoNube||pedidoClienteActivo||carrito.length||$l('tab-nuevo-pedido').classList.contains('hidden'))return;
-            cerrarMisTickets();$l('modal-mis-tickets').classList.remove('hidden');cargarMisTickets();
+            if(!puedeReimprimirPropios()||guardandoNube)return;
+            cambiarPestana('mis-tickets');
         }
         async function cargarMisTickets(){
-            if(!puedeReimprimirPropios()||consultandoMisTickets||$l('modal-mis-tickets').classList.contains('hidden'))return;
+            if(!puedeReimprimirPropios()||consultandoMisTickets||$l('tab-mis-tickets').classList.contains('hidden'))return;
             const sesion=versionSesion,version=++versionMisTickets;
             consultandoMisTickets=true;misTickets=[];renderMisTickets();$l('mis-tickets-estado').textContent='Consultando sus pedidos en Firestore…';
             try{
@@ -1758,7 +1766,7 @@
         function nombreArchivoTicket(pedido){return 'Ticket-'+String(pedido.id).replace(/[^A-Za-z0-9_-]/g,'_');}
         function renderMisTickets(){
             const cont=$l('mis-tickets-lista');cont.replaceChildren();
-            if(!puedeReimprimirPropios()||$l('modal-mis-tickets').classList.contains('hidden'))return;
+            if(!puedeReimprimirPropios()||$l('tab-mis-tickets').classList.contains('hidden'))return;
             const q=nombreNormal($l('mis-tickets-buscar').value);
             for(const p of misTickets){
                 if(p.usuarioId!==usuarioActual.id)continue;
@@ -1767,14 +1775,15 @@
                 const fila=document.createElement('div');fila.style.cssText='border:1px solid var(--border);border-radius:8px;padding:10px;display:grid;gap:6px;overflow-wrap:anywhere';
                 const titulo=document.createElement('strong');titulo.textContent=p.id+' · $'+p.total.toFixed(2);
                 const detalle=document.createElement('span');detalle.textContent=cliente+' · '+(p.fechaRegistro?new Date(p.fechaRegistro).toLocaleString('es-EC',{timeZone:'America/Guayaquil'}):'Sin fecha');
+                const sucursal=document.createElement('span');sucursal.textContent='Sucursal de retiro: '+(p.sucursal||'No registrada');
                 const archivo=document.createElement('small');archivo.textContent='PDF: '+nombreArchivoTicket(p)+'.pdf';
                 const boton=document.createElement('button');boton.type='button';boton.className='btn-primary';boton.style.padding='10px';boton.textContent='🧾 Imprimir ticket / Guardar PDF';boton.onclick=()=>imprimirTicketPropio(p.id);
-                fila.append(titulo,detalle,archivo,boton);cont.append(fila);
+                fila.append(titulo,detalle,sucursal,archivo,boton);cont.append(fila);
             }
             if(!cont.children.length&&!consultandoMisTickets)cont.textContent='No hay pedidos que coincidan.';
         }
         async function imprimirTicketPropio(id){
-            if(!puedeReimprimirPropios()||consultandoMisTickets||impresionTicketEnCurso||guardandoNube||$l('modal-mis-tickets').classList.contains('hidden')||!misTickets.some(p=>p.id===id&&p.usuarioId===usuarioActual.id))return;
+            if(!puedeReimprimirPropios()||consultandoMisTickets||impresionTicketEnCurso||guardandoNube||$l('tab-mis-tickets').classList.contains('hidden')||!misTickets.some(p=>p.id===id&&p.usuarioId===usuarioActual.id))return;
             const sesion=versionSesion,version=versionMisTickets;
             consultandoMisTickets=true;$l('mis-tickets-estado').textContent='Verificando el pedido en Firestore…';
             try{
@@ -2178,6 +2187,7 @@
                         <td style="font-weight:bold; color:var(--pos-blue-header);">${p.id.substring(3)}</td>
                         <td>${fRegistro}</td>
                         <td>${escLocal(cliente ? cliente.nombre : 'Desc')}</td>
+                        <td>${escLocal(p.sucursal || 'No registrada')}</td>
                         <td style="font-size:0.8rem; color:var(--text-muted); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escLocal(itemsStr)}</td>
                         <td style="font-weight:bold;">$${p.total.toFixed(2)}</td>
                         <td style="text-align: right;">
