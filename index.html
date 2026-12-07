@@ -498,6 +498,7 @@
             <nav aria-label="Navegación principal">
                 <button id="menu-btn-nuevo-pedido" data-modulo="pedidos" onclick="cambiarPestana('nuevo-pedido')">📝 Pedidos</button>
                 <button id="menu-btn-clientes" data-modulo="clientes" onclick="cambiarPestana('clientes')">👥 Clientes</button>
+                <button id="menu-btn-estado-sucursal" class="solo-sucursal hidden" onclick="abrirModuloAdmin('estado-pedidos')">📦 Estado de pedidos</button>
                 <button id="menu-btn-mis-tickets" class="solo-historial-propio hidden" onclick="abrirMisTickets()">📜 Historial de pedidos</button>
                 <button id="menu-btn-productos" data-modulo="productos" onclick="cambiarPestana('productos')">📦 Productos</button>
                 <button id="menu-btn-inicio" class="active" onclick="mostrarInicioModulos()">👤 Mis módulos</button>
@@ -515,6 +516,7 @@
                 <div class="menu-tarjetas">
                     <button data-modulo="pedidos" onclick="cambiarPestana('nuevo-pedido')">📝 Pedidos</button>
                     <button data-modulo="clientes" onclick="cambiarPestana('clientes')">👥 Clientes</button>
+                    <button class="solo-sucursal hidden" onclick="abrirModuloAdmin('estado-pedidos')">📦 Estado de pedidos</button>
                     <button class="solo-historial-propio hidden" onclick="abrirMisTickets()">📜 Historial de pedidos</button>
                     <button data-modulo="productos" onclick="cambiarPestana('productos')">📦 Productos</button>
                     <button class="solo-administrador hidden" onclick="abrirModuloAdmin('historial')">📜 Historial de pedidos</button>
@@ -621,7 +623,7 @@
                             <h2 id="mis-tickets-titulo" style="color:var(--pos-blue-header);margin:0">Historial de pedidos</h2>
                             <button type="button" class="btn-secondary" style="padding:10px" onclick="cargarMisTickets()">Actualizar</button>
                         </div>
-                        <p style="font-size:.9rem">Solo pedidos registrados por su usuario. Para compartir, seleccione Guardar como PDF en la impresión y adjunte el archivo en WhatsApp.</p>
+                        <p style="font-size:.9rem"><span id="mis-tickets-alcance">Solo pedidos registrados por su usuario.</span> Para compartir, seleccione Guardar como PDF en la impresión y adjunte el archivo en WhatsApp.</p>
                         <div class="form-group"><label for="mis-tickets-buscar">Buscar por número de pedido o cliente</label><input id="mis-tickets-buscar" type="search" oninput="renderMisTickets()" autocomplete="off"></div>
                         <p id="mis-tickets-estado" role="status" style="font-size:.9rem;overflow-wrap:anywhere"></p>
                         <div id="mis-tickets-lista" style="display:grid;gap:8px"></div>
@@ -635,7 +637,7 @@
                         <button data-modulo="dashboard" id="btn-sub-dashboard" class="btn-primary" onclick="mostrarSubAdmin('dashboard')" style="padding: 8px 15px; border: 1px solid var(--border);">📊 Dashboard</button>
                         <button id="btn-sub-historial" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('historial')" style="padding: 8px 15px; border: 1px solid var(--border);">📜 Historial de pedidos</button>
                         <button id="btn-sub-respaldo" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('respaldo')" style="padding: 8px 15px; border: 1px solid var(--border);">⚙️ Respaldo y Config.</button>
-                        <button id="btn-sub-estado-pedidos" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('estado-pedidos')" style="padding:8px 15px;border:1px solid var(--border)">📦 Estado de pedidos</button>
+                        <button id="btn-sub-estado-pedidos" class="btn-secondary solo-despacho" onclick="mostrarSubAdmin('estado-pedidos')" style="padding:8px 15px;border:1px solid var(--border)">📦 Estado de pedidos</button>
                         <button id="btn-sub-cierre-caja" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('cierre-caja')" style="padding:8px 15px;border:1px solid var(--border)">💳 Cierre de caja</button>
                         <button id="btn-sub-usuarios" class="btn-secondary solo-administrador" onclick="mostrarSubAdmin('usuarios')" style="padding:8px 15px;border:1px solid var(--border)">👤 Usuarios y permisos</button>
                     </div>
@@ -702,6 +704,8 @@
                             <h3>Desglose por usuario (período seleccionado)</h3>
                             <p style="font-size:.9rem;color:var(--text-muted)">Pedidos receptados por cada usuario, incluidos los del administrador. Los importes corresponden al cierre general; no se requieren cierres individuales.</p>
                             <div style="overflow-x:auto"><table id="tbl-caja-usuarios" style="min-width:880px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Usuario</th><th>Pedidos</th><th>Vendido</th><th>Transferencias cobradas</th><th>De una cobrado</th><th>Total electrónico</th><th>Por cobrar</th><th>Otros cobros</th><th>Por revisar (pedidos)</th></tr></thead><tbody></tbody></table></div>
+                            <h3>Desglose por sucursal de retiro (período seleccionado)</h3>
+                            <div style="overflow-x:auto"><table id="tbl-caja-sucursales" style="min-width:750px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Sucursal</th><th>Pedidos</th><th>Vendido</th><th>Transferencias cobradas</th><th>De una cobrado</th><th>Total electrónico</th><th>Por cobrar</th><th>Otros cobros</th><th>Por revisar (pedidos)</th></tr></thead><tbody></tbody></table></div>
                             <h3>Detalle del período</h3>
                             <div style="overflow-x:auto"><table id="tbl-caja-detalle" style="min-width:650px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Pedido</th><th>Cliente</th><th>Fecha registro</th><th>Medio</th><th>Total</th><th>Cobrado</th><th>Saldo</th></tr></thead><tbody></tbody></table></div>
                             <h3>Saldos pendientes de todos los pedidos</h3>
@@ -735,7 +739,7 @@
                     <div id="sub-usuarios" class="sub-admin-section hidden">
                         <div class="panel-card"><div class="menu-panel-cabecera"><h2 style="margin:0;color:var(--pos-blue-header)">Usuarios y niveles de acceso</h2><button class="btn-primary" style="padding:10px" onclick="modalUsuario()">+ Crear usuario</button></div>
                         <p>Cree usuarios con correo y contraseña desde este aplicativo y asigne sus permisos. Los perfiles sin vincular permanecen inactivos.</p>
-                        <div style="overflow:auto"><table id="tbl-usuarios"><thead><tr><th>Usuario</th><th>Nivel</th><th>Módulos habilitados</th><th>Estado</th><th>Acciones</th></tr></thead><tbody></tbody></table></div></div>
+                        <div style="overflow:auto"><table id="tbl-usuarios"><thead><tr><th>Usuario</th><th>Nivel</th><th>Sucursal / recepción</th><th>Módulos habilitados</th><th>Estado</th><th>Acciones</th></tr></thead><tbody></tbody></table></div></div>
                     </div>
                     <!-- SUB-PESTAÑA: RESPALDO Y CONFIG. -->
                     <div id="sub-respaldo" class="sub-admin-section hidden" style="overflow-y: auto; flex: 1;">
@@ -1018,6 +1022,11 @@
         const escLocal = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const nombreNormal = x => String(x).trim().toLocaleLowerCase('es');
         const listaUsuarios = () => Array.isArray(db.usuarios) ? db.usuarios : [];
+        const SUCURSALES_LOCAL=['Los Shiris','La Pradera'];
+        const sucursalUsuario=()=>!sesionAdministrador&&SUCURSALES_LOCAL.includes(usuarioActual?.sucursal)?usuarioActual.sucursal:'';
+        const puedeSucursal=()=>!!sucursalUsuario()&&puedeModulo('pedidos');
+        const pedidoVisibleUsuario=p=>!!usuarioActual&&puedeModulo('pedidos')&&(sucursalUsuario()?p.sucursal===sucursalUsuario():!usuarioActual.sucursal&&p.usuarioId===usuarioActual.id);
+        const clientePedidoVisible=id=>db.clientes.find(c=>c.id===id)||clientesSucursal.get(id);
         const adminLocal = () => ({usuario:'admin'});
         function puedeModulo(m) { return sesionAdministrador || !!(usuarioActual && listaUsuarios().some(u=>u.id===usuarioActual.id && u.activo && u.modulos.includes(m))); }
         function exigirModulo(m) { if(puedeModulo(m)) return true; alert('No tiene permiso para acceder a este módulo.'); return false; }
@@ -1029,7 +1038,7 @@
             finally{guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
         }
 
-        function moduloAdminValido(sub){return sub==='dashboard'?puedeModulo('dashboard'):sesionAdministrador&&['historial','respaldo','usuarios','estado-pedidos','cierre-caja'].includes(sub);}
+        function moduloAdminValido(sub){return sub==='estado-pedidos'?(sesionAdministrador||puedeSucursal()):sub==='dashboard'?puedeModulo('dashboard'):sesionAdministrador&&['historial','respaldo','usuarios','cierre-caja'].includes(sub);}
         let carrito = [];
         let idPedidoReciente = null;
         let categoriaActiva = "Todas"; 
@@ -1173,11 +1182,14 @@
 
         function actualizarMenuPorRol() {
             $l('menu-titulo').textContent=sesionAdministrador?'🔒 Administrador':'👤 Mis módulos';
-            $l('menu-subtitulo').textContent=sesionAdministrador?'Administración':'Módulos autorizados · '+(usuarioActual?.usuario||'');
+            $l('menu-subtitulo').textContent=sesionAdministrador?'Administración':'Módulos autorizados · '+(usuarioActual?.usuario||'')+(sucursalUsuario()?' · '+sucursalUsuario():'');
             $l('menu-btn-inicio').textContent=sesionAdministrador?'🔒 Administrador':'👤 Mis módulos';
             $l('menu-cerrar-admin').textContent=sesionAdministrador?'Cerrar sesión de administrador':'Cerrar sesión';
             $l('menu-btn-acceso').textContent='Cerrar sesión';
             document.querySelectorAll('.solo-administrador').forEach(b=>b.classList.toggle('hidden',!sesionAdministrador));
+            document.querySelectorAll('.solo-sucursal').forEach(b=>b.classList.toggle('hidden',!puedeSucursal()));
+            document.querySelectorAll('.solo-despacho').forEach(b=>b.classList.toggle('hidden',!sesionAdministrador&&!puedeSucursal()));
+            $l('mis-tickets-alcance').textContent=puedeSucursal()?'Pedidos asignados a '+sucursalUsuario()+'.':'Solo pedidos registrados por su usuario.';
             document.querySelectorAll('[data-modulo]').forEach(b=>b.classList.toggle('hidden',!puedeModulo(b.dataset.modulo)));
             $l('pedido-btn-nuevo-cliente').classList.toggle('hidden',!puedeModulo('pedidos')||!puedeModulo('clientes'));
             $l('pedido-btn-reimprimir').classList.toggle('hidden',!puedeReimprimirPropios());
@@ -1225,7 +1237,7 @@
                 sesionAdministrador=window.calidadCloud.esAdmin();usuarioActual=sesionAdministrador?null:db.usuarios[0];escrituraBloqueada=false;versionSesion++;
                 renderizarTodo();renderizarHistorial();limpiarFormularioProducto();limpiarFormularioCliente();
                 cerrarModalClave();$l('aplicativo').style.visibility='';mostrarInicioModulos();estadoNube('');
-                if(sesionAdministrador) iniciarSincronizacionPedidos();
+                if(sesionAdministrador) iniciarSincronizacionPedidos();else if(puedeSucursal()) iniciarEscuchaSucursal();
             }catch(e){sesionAdministrador=false;usuarioActual=null;vaciarDbNube();try{await window.calidadCloud?.salir();}catch(_){} estadoNube('Error: '+e.message);alert('No se pudo iniciar sesión: '+e.message);}
             finally{autenticando=false;$l('nube-ingresar').disabled=false;}
         }
@@ -1235,6 +1247,7 @@
             if(guardandoNube||autenticando)return;
             if(!forzar&&carrito.length&&!confirm('Hay un pedido sin guardar. ¿Cerrar sesión y descartarlo?'))return;
             detenerSincronizacionPedidos();
+            detenerSucursal();
             cerrarMisTickets();
             $l('print-area').replaceChildren();
             versionSesion++;sesionAdministrador=false;usuarioActual=null;restablecerPedidoGrafico();
@@ -1254,7 +1267,7 @@
             cerrarMisTickets();
             $l('aplicativo').classList.remove('vista-pedidos');$l('aplicativo').classList.add('vista-modulos');
             $l('menu-lateral').classList.remove('hidden');$l('menu-inicio').classList.add('hidden');$l('contenido-modulos').classList.remove('hidden');
-            document.querySelectorAll('.tab-section').forEach(t=>t.classList.add('hidden'));$l('tab-administrador').classList.remove('hidden');seleccionarMenuLateral('inicio');mostrarSubAdmin(sub);
+            document.querySelectorAll('.tab-section').forEach(t=>t.classList.add('hidden'));$l('tab-administrador').classList.remove('hidden');seleccionarMenuLateral(puedeSucursal()&&sub==='estado-pedidos'?'estado-sucursal':'inicio');mostrarSubAdmin(sub);
         }
         function mostrarSubAdmin(sub){
             if(!moduloAdminValido(sub))return;
@@ -1614,6 +1627,7 @@
             document.getElementById("chk-forma-pago").value = "Transferencia bancaria";
             document.getElementById("chk-estado-pago").value = "Pagado";
             toggleAbono();
+            const selectorSucursal=$l('chk-sucursal');selectorSucursal.disabled=!!sucursalUsuario();if(sucursalUsuario())selectorSucursal.value=sucursalUsuario();
             
             document.getElementById("modal-checkout").classList.remove("hidden");
         }
@@ -1700,7 +1714,8 @@
                 }
             }
             const abono = estadoPago === "Abono" ? pagadoCentavos / 100 : 0;
-            const sucursal = document.getElementById("chk-sucursal").value;
+            const sucursal = sucursalUsuario() || document.getElementById("chk-sucursal").value;
+            if(!SUCURSALES_LOCAL.includes(sucursal))return alert('Sucursal inválida.');
             const fechaPedido = document.getElementById("chk-fecha-pedido").value;
             const fechaEntrega = obtenerFechaEntrega();
             if (fechaEntrega === null) return;
@@ -1753,6 +1768,7 @@
         async function cargarMisTickets(){
             if(!puedeReimprimirPropios()||consultandoMisTickets||$l('tab-mis-tickets').classList.contains('hidden'))return;
             const sesion=versionSesion,version=++versionMisTickets;
+            if(puedeSucursal()){iniciarEscuchaSucursal();return;}
             consultandoMisTickets=true;misTickets=[];renderMisTickets();$l('mis-tickets-estado').textContent='Consultando sus pedidos en Firestore…';
             try{
                 const pedidos=await window.calidadCloud.leerMisPedidos();
@@ -1769,8 +1785,8 @@
             if(!puedeReimprimirPropios()||$l('tab-mis-tickets').classList.contains('hidden'))return;
             const q=nombreNormal($l('mis-tickets-buscar').value);
             for(const p of misTickets){
-                if(p.usuarioId!==usuarioActual.id)continue;
-                const cliente=db.clientes.find(c=>c.id===p.clienteId)?.nombre||'Cliente no disponible en la sesión';
+                if(!pedidoVisibleUsuario(p))continue;
+                const cliente=clientePedidoVisible(p.clienteId)?.nombre||'Cliente no disponible en la sesión';
                 if(!nombreNormal(p.id+' '+cliente).includes(q))continue;
                 const fila=document.createElement('div');fila.style.cssText='border:1px solid var(--border);border-radius:8px;padding:10px;display:grid;gap:6px;overflow-wrap:anywhere';
                 const titulo=document.createElement('strong');titulo.textContent=p.id+' · $'+p.total.toFixed(2);
@@ -1783,12 +1799,12 @@
             if(!cont.children.length&&!consultandoMisTickets)cont.textContent='No hay pedidos que coincidan.';
         }
         async function imprimirTicketPropio(id){
-            if(!puedeReimprimirPropios()||consultandoMisTickets||impresionTicketEnCurso||guardandoNube||$l('tab-mis-tickets').classList.contains('hidden')||!misTickets.some(p=>p.id===id&&p.usuarioId===usuarioActual.id))return;
+            if(!puedeReimprimirPropios()||consultandoMisTickets||impresionTicketEnCurso||guardandoNube||$l('tab-mis-tickets').classList.contains('hidden')||!misTickets.some(p=>p.id===id&&pedidoVisibleUsuario(p)))return;
             const sesion=versionSesion,version=versionMisTickets;
             consultandoMisTickets=true;$l('mis-tickets-estado').textContent='Verificando el pedido en Firestore…';
             try{
                 const {pedido,cliente}=await window.calidadCloud.leerTicketPropio(id);
-                if(!modalMisTicketsVigente(sesion,version)||pedido.usuarioId!==usuarioActual.id)return;
+                if(!modalMisTicketsVigente(sesion,version)||!pedidoVisibleUsuario(pedido))return;
                 imprimirDocumentoPedido(pedido,cliente,'ticket');
                 $l('mis-tickets-estado').textContent='Nombre sugerido del PDF: '+nombreArchivoTicket(pedido)+'.pdf';
             }catch(e){if(modalMisTicketsVigente(sesion,version))$l('mis-tickets-estado').textContent='No se pudo recuperar el ticket: '+(e.code||e.message);}
@@ -1804,7 +1820,7 @@
         function imprimirDocumentoPedido(pedido,cliente,formato){
             if(impresionTicketEnCurso)return;
             if(!cliente){alert('No se encuentra el cliente de este pedido. Consulte al administrador.');return;}
-            if(!sesionAdministrador&&(!puedeReimprimirPropios()||pedido.usuarioId!==usuarioActual.id||formato!=='ticket'))return;
+            if(!sesionAdministrador&&(!puedeReimprimirPropios()||!pedidoVisibleUsuario(pedido)||formato!=='ticket'))return;
             
             const area = document.getElementById("print-area");
             
@@ -2031,27 +2047,54 @@
             });
         }
 
-        // ======= ESTADO DE PEDIDOS (solo administrador) =======
+        // Consulta de sucursal separada de la base de escritura del empleado.
+        let pedidosSucursal=[],clientesSucursal=new Map(),cancelarSucursal=null,versionSucursal=0,sucursalConfirmada=false;
+        function detenerSucursal(){versionSucursal++;if(cancelarSucursal)cancelarSucursal();cancelarSucursal=null;pedidosSucursal=[];clientesSucursal.clear();sucursalConfirmada=false;}
+        function actualizarVistaSucursal(mensaje){
+            $l('estado-sincronizacion').textContent=mensaje;
+            if(puedeSucursal()){
+                renderEstadoPedidos();
+                if(!$l('tab-mis-tickets').classList.contains('hidden')){
+                    misTickets=[...pedidosSucursal].sort((a,b)=>String(b.fechaRegistro||'').localeCompare(String(a.fechaRegistro||''))||b.id.localeCompare(a.id));
+                    $l('mis-tickets-estado').textContent=mensaje+' · '+misTickets.length+' pedido(s).';renderMisTickets();
+                }
+            }
+        }
+        function iniciarEscuchaSucursal(){
+            if(!puedeSucursal())return;
+            detenerSucursal();const v=versionSucursal,sesion=versionSesion,sucursal=sucursalUsuario();
+            const vigente=()=>v===versionSucursal&&sesion===versionSesion&&puedeSucursal()&&sucursalUsuario()===sucursal;
+            actualizarVistaSucursal('Consultando pedidos de '+sucursal+'…');
+            cancelarSucursal=window.calidadCloud.escucharSucursal(sucursal,(pedidos,clientes)=>{
+                if(!vigente())return;pedidosSucursal=pedidos.filter(p=>p.sucursal===sucursal);clientesSucursal=new Map(clientes.map(c=>[c.id,c]));sucursalConfirmada=true;
+                actualizarVistaSucursal('Sincronización automática activa · '+sucursal);
+            },(mensaje,revocado=false)=>{
+                if(!vigente())return;sucursalConfirmada=false;
+                if(revocado){pedidosSucursal=[];clientesSucursal.clear();}
+                actualizarVistaSucursal(mensaje);
+            });
+        }
+        // ======= ESTADO DE PEDIDOS =======
         function estadoDespacho(pedido) {
             return pedido.estadoDespacho === 'Despachado' ? 'Despachado' : 'Pendiente';
         }
         function renderEstadoPedidos() {
             const tbody = document.querySelector('#tbl-estado-pedidos tbody');
             tbody.replaceChildren();
-            const pedidos = sesionAdministrador ? db.pedidos : [];
+            const pedidos = sesionAdministrador ? db.pedidos : puedeSucursal()?pedidosSucursal:[];
             const pendientes = pedidos.filter(p => estadoDespacho(p) === 'Pendiente').length;
             $l('estado-pendientes-count').textContent = pendientes;
             $l('estado-despachados-count').textContent = pedidos.length - pendientes;
-            if (!sesionAdministrador) return;
+            if (!sesionAdministrador&&!puedeSucursal()) return;
             const filtro = $l('estado-filtro').value;
             const q = nombreNormal($l('estado-buscar').value);
             const filas = pedidos.filter(p => {
-                const cliente = db.clientes.find(c => c.id === p.clienteId);
+                const cliente = clientePedidoVisible(p.clienteId);
                 return (filtro === 'Todos' || estadoDespacho(p) === filtro) && nombreNormal(p.id+' '+(cliente?.nombre||'')+' '+(cliente?.cedula||'')).includes(q);
             }).sort((a,b) => (a.fechaEntrega || '9999').localeCompare(b.fechaEntrega || '9999') || a.id.localeCompare(b.id));
             for (const p of filas) {
                 const tr = tbody.insertRow();
-                const cliente = db.clientes.find(c => c.id === p.clienteId);
+                const cliente = clientePedidoVisible(p.clienteId);
                 const estado = estadoDespacho(p);
                 const entrega = p.fechaEntrega ? p.fechaEntrega.replace('T',' ') : 'Sin fecha definida';
                 for (const valor of [p.id,cliente?.nombre||'Cliente no disponible',p.items.map(i=>i.cantidad+' × '+i.nombre).join(', '),p.sucursal||'—',entrega,estado]) {
@@ -2061,25 +2104,27 @@
                 const td = tr.insertCell();td.style.padding='8px';
                 const boton = document.createElement('button');boton.type='button';boton.className=estado==='Pendiente'?'btn-success':'btn-secondary';boton.style.padding='9px';
                 boton.textContent=estado==='Pendiente'?'Marcar despachado':'Volver a pendiente';
-                boton.onclick=()=>cambiarEstadoDespacho(p.id,estado==='Pendiente'?'Despachado':'Pendiente');td.append(boton);
+                boton.disabled=!sesionAdministrador&&!sucursalConfirmada;boton.onclick=()=>cambiarEstadoDespacho(p.id,estado==='Pendiente'?'Despachado':'Pendiente');td.append(boton);
             }
             if (!filas.length) {const td=tbody.insertRow().insertCell();td.colSpan=7;td.style.padding='15px';td.textContent='No hay pedidos con este filtro.';}
         }
-        function puedeGestionarDespacho(){return sesionAdministrador && window.calidadCloud.esAdmin() && !$l('tab-administrador').classList.contains('hidden') && !$l('sub-estado-pedidos').classList.contains('hidden') && !guardandoNube && !escrituraBloqueada;}
+        function puedeGestionarDespacho(){return ((sesionAdministrador && window.calidadCloud.esAdmin())||(puedeSucursal()&&sucursalConfirmada)) && !$l('tab-administrador').classList.contains('hidden') && !$l('sub-estado-pedidos').classList.contains('hidden') && !guardandoNube && !escrituraBloqueada;}
         async function cambiarEstadoDespacho(id, nuevoEstado) {
             if (!puedeGestionarDespacho() || !['Pendiente','Despachado'].includes(nuevoEstado)) return;
-            const pedido = db.pedidos.find(p=>p.id===id);
+            const pedido = (sesionAdministrador?db.pedidos:pedidosSucursal).find(p=>p.id===id);
             if (!pedido || estadoDespacho(pedido)===nuevoEstado) return;
             if (!confirm('¿Cambiar el pedido '+id+' a '+nuevoEstado+'? No se modificará su información de pago.')) return;
             guardandoNube=true;$l('nube-ocupada').classList.remove('hidden');
             try {
-                const actualizado=await window.calidadCloud.guardarEstadoDespacho(id,nuevoEstado);
-                db={...db,pedidos:db.pedidos.map(p=>p.id===id?actualizado:p)};
+                const actualizado=sesionAdministrador?await window.calidadCloud.guardarEstadoDespacho(id,nuevoEstado):await window.calidadCloud.guardarDespachoSucursal(id,nuevoEstado);
+                if(sesionAdministrador)db={...db,pedidos:db.pedidos.map(p=>p.id===id?actualizado:p)};
+                // La escucha de sucursal aplica el estado confirmado; no sobrescribir una notificación posterior.
                 renderEstadoPedidos();
             } catch(e) {console.error(e);if(e.transaccionIniciada)escrituraBloqueada=true;alert('No se confirmó el cambio: '+e.message+'\nVuelva a ingresar y verifique el estado antes de repetir.');}
             finally {guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
         }
         async function actualizarEstadoPedidos(){
+            if(puedeSucursal()&&!guardandoNube){iniciarEscuchaSucursal();return;}
             if(!puedeGestionarDespacho())return;
             if(carrito.length || pedidoClienteActivo)return alert('Finalice o cancele el pedido activo antes de actualizar.');
             guardandoNube=true;$l('nube-ocupada').classList.remove('hidden');
@@ -2135,10 +2180,13 @@
             }
             return [...grupos.values()].sort((a,b)=>(a.id==='admin'?-1:0)-(b.id==='admin'?-1:0)||a.nombre.localeCompare(b.nombre,'es')||a.id.localeCompare(b.id));
         }
+        function desgloseSucursalesCaja(periodo){
+            const grupos=new Map();for(const f of periodo){const nombre=f.p.sucursal||'No registrada';if(!grupos.has(nombre))grupos.set(nombre,{nombre,cantidad:0,total:0,transfer:0,deuna:0,otros:0,saldo:0,invalidos:0});const g=grupos.get(nombre);g.cantidad++;g.total+=f.total??0;if(f.valido){g.saldo+=f.saldo;g[f.medio==='Transferencia'?'transfer':f.medio==='De una'?'deuna':'otros']+=f.cobrado;}else g.invalidos++;}return [...grupos.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+        }
         const dineroCaja=n=>n===null?'Por revisar':'$'+(n/100).toFixed(2);
         function limpiarCierreCaja(){
             for(const k of ['ventas','transfer','deuna','electronico','saldo','acumulado'])$l('caja-'+k).textContent='—';
-            for(const k of ['resumen','detalle','saldos','usuarios'])document.querySelector('#tbl-caja-'+k+' tbody').replaceChildren();
+            for(const k of ['resumen','detalle','saldos','usuarios','sucursales'])document.querySelector('#tbl-caja-'+k+' tbody').replaceChildren();
             $l('caja-aviso').textContent='';
         }
         function renderCierreCaja(){
@@ -2162,6 +2210,7 @@
             for(const g of usuarios)for(const k of ['cantidad','total','transfer','deuna','otros','saldo','invalidos'])suma[k]+=g[k];
             tabla('usuarios',usuarios.length?[...usuarios.map(filaUsuario),filaUsuario(suma)]:[],9);
             if(usuarios.length){const total=document.querySelector('#tbl-caja-usuarios tbody tr:last-child');total.style.fontWeight='bold';total.style.background='#edf3fa';}
+            tabla('sucursales',r.periodo.length?[...desgloseSucursalesCaja(r.periodo).map(filaUsuario),filaUsuario(suma)]:[],9);
             tabla('detalle',r.periodo.map(f=>[f.p.id,cliente(f.p),f.fecha||'Sin fecha',f.medio,dineroCaja(f.total),dineroCaja(f.cobrado),dineroCaja(f.saldo)]),7);
             tabla('saldos',r.pendientes.map(f=>[f.p.id,cliente(f.p),f.p.sucursal||'—',dineroCaja(f.saldo)]),4);
         }
@@ -2492,9 +2541,9 @@
         function renderUsuarios(){
             if(!sesionAdministrador)return;
             const t=document.querySelector('#tbl-usuarios tbody');t.replaceChildren();
-            const a=t.insertRow();for(const v of ['admin','Administrador principal','Todos','Activo','Firebase'])a.insertCell().textContent=v;
+            const a=t.insertRow();for(const v of ['admin','Administrador principal','Todas','Todos','Activo','Firebase'])a.insertCell().textContent=v;
             for(const u of listaUsuarios()){
-                const tr=t.insertRow();for(const v of [u.usuario,nombresNivel[u.nivel]||u.nivel,u.modulos.join(', '),u.activo?'Activo':'Inactivo'])tr.insertCell().textContent=v;
+                const tr=t.insertRow();for(const v of [u.usuario,nombresNivel[u.nivel]||u.nivel,u.sucursal||'Recepción en línea',u.modulos.join(', '),u.activo?'Activo':'Inactivo'])tr.insertCell().textContent=v;
                 const b=document.createElement('button');b.textContent='Editar / vincular';b.className='btn-secondary';b.onclick=()=>modalUsuario(u.id);
                 const eliminar=document.createElement('button');eliminar.textContent='Eliminar';eliminar.className='btn-danger';eliminar.style.marginLeft='6px';eliminar.onclick=()=>eliminarUsuarioFirebase(u.id);
                 tr.insertCell().append(b,eliminar);
@@ -2516,6 +2565,7 @@
                 ${u.uid?`<p>Cuenta vinculada. Puede editar sus permisos y estado.</p><input type="hidden" id="u-uid" value="${escLocal(u.uid)}">`:`<div class="usuario-campo"><label for="u-correo">Correo electrónico</label><input id="u-correo" type="email" autocomplete="off"></div>
                 <div class="usuario-campo"><label for="u-clave">Contraseña (mínimo 6 caracteres)</label><input id="u-clave" type="password" autocomplete="new-password"></div>
                 <label class="usuario-opcion"><input type="checkbox" id="u-existente"><span>Vincular cuenta ya creada (si conoce su correo y contraseña)</span></label><input type="hidden" id="u-uid" value="">`}
+                <div class="usuario-campo"><label for="u-sucursal">Tipo de recepción / sucursal asignada</label><select id="u-sucursal" style="width:100%;padding:10px;border:1px solid #aebdcc;border-radius:6px;font:inherit"><option value="">Recepción en línea (todas las sucursales)</option>${SUCURSALES_LOCAL.map(x=>`<option value="${escLocal(x)}" ${u.sucursal===x?'selected':''}>Sucursal: ${escLocal(x)}</option>`).join('')}</select><small>Con permiso Pedidos, el usuario de sucursal puede consultar, reimprimir y despachar únicamente pedidos de esa sucursal.</small></div>
                 <div class="usuario-seccion"><strong>Estado</strong><label class="usuario-opcion"><input type="checkbox" id="u-activo" ${u.activo||!u.uid?'checked':''}> Activo</label></div>
                 <div class="usuario-seccion"><strong>Módulos habilitados</strong><label class="usuario-opcion"><input type="checkbox" id="u-pedidos" ${u.modulos?.includes('pedidos')||!u.uid?'checked':''}> Pedidos</label>
                 <label class="usuario-opcion"><input type="checkbox" id="u-clientes" ${u.modulos?.includes('clientes')||!u.uid?'checked':''}> Clientes</label></div>
@@ -2526,6 +2576,7 @@
             const usuario=$l('u-nombre').value.trim(),activo=$l('u-activo').checked;
             let uid=$l('u-uid').value.trim();
             const modulos=['pedidos','clientes'].filter(m=>$l('u-'+m).checked);
+            const sucursal=$l('u-sucursal').value;if(sucursal&&!SUCURSALES_LOCAL.includes(sucursal))return alert('Sucursal inválida.');
             const id=perfilEditando||idNubeNumerico(listaUsuarios());
             if(!usuario||activo&&!modulos.length)return alert('Revise nombre y permisos.');
             if(!uid){
@@ -2540,7 +2591,7 @@
             }
             if(!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||uid===window.calidadCloud.adminUid)return alert('Cuenta no válida para empleado.');
             if(listaUsuarios().some(u=>u.id!==id&&u.uid===uid)){ $l('u-uid').value='';return alert('Esta cuenta ya está vinculada a otro perfil.'); }
-            const u={id,usuario,uid,activo,modulos,nivel:'personalizado',pendienteAsignacion:false};
+            const u={id,usuario,uid,activo,modulos,nivel:'personalizado',pendienteAsignacion:false,...(sucursal?{sucursal}:{})};
             const usuarios=perfilEditando?listaUsuarios().map(x=>x.id===id?u:x):[...listaUsuarios(),u];
             if(await guardarCandidato({...db,usuarios})){cerrarGestion();renderUsuarios();}
             else alert('La cuenta de Authentication puede existir aunque el perfil no se haya guardado. Si necesita volver a ingresar, utilice Vincular cuenta ya creada con el mismo correo y contraseña. No cree otra cuenta.');
@@ -2598,15 +2649,17 @@ function preparar(parsed){
  exigir(d.config===undefined||objeto(d.config),'Configuración inválida');
  const usuarios=completo?parsed.usuarios:(d.usuarios||[]);validarRegistros(usuarios,'usuarios');
  const perfiles=usuarios.map(u=>{
-  if(Object.hasOwn(u,'uid')){exigir(typeof u.usuario==='string'&&u.usuario.trim()&&/^[A-Za-z0-9_-]{1,128}$/.test(u.uid)&&u.uid!==ADMIN&&typeof u.activo==='boolean'&&Array.isArray(u.modulos)&&u.modulos.every(m=>['pedidos','clientes'].includes(m))&&(!u.activo||u.modulos.length>0),'Perfil vinculado inválido');return {id:u.id,usuario:u.usuario,uid:u.uid,activo:u.activo,modulos:u.modulos,nivel:'personalizado',pendienteAsignacion:false};}
+  exigir(u.sucursal===undefined||u.sucursal===''||['Los Shiris','La Pradera'].includes(u.sucursal),'Sucursal de perfil inválida');
+  const asignacion=u.sucursal?{sucursal:u.sucursal}:{};
+  if(Object.hasOwn(u,'uid')){exigir(typeof u.usuario==='string'&&u.usuario.trim()&&/^[A-Za-z0-9_-]{1,128}$/.test(u.uid)&&u.uid!==ADMIN&&typeof u.activo==='boolean'&&Array.isArray(u.modulos)&&u.modulos.every(m=>['pedidos','clientes'].includes(m))&&(!u.activo||u.modulos.length>0),'Perfil vinculado inválido');return {id:u.id,usuario:u.usuario,uid:u.uid,activo:u.activo,modulos:u.modulos,nivel:'personalizado',pendienteAsignacion:false,...asignacion};}
 
-  if(u.pendienteAsignacion===true && typeof u.usuario==='string' && Array.isArray(u.modulos) && u.activo===false && u.modulos.every(m=>MODULOS.includes(m))) return {id:u.id,usuario:u.usuario,nivel:NIVELES.includes(u.nivel)?u.nivel:'personalizado',activo:false,modulos:u.modulos,pendienteAsignacion:true};
+  if(u.pendienteAsignacion===true && typeof u.usuario==='string' && Array.isArray(u.modulos) && u.activo===false && u.modulos.every(m=>MODULOS.includes(m))) return {id:u.id,usuario:u.usuario,nivel:NIVELES.includes(u.nivel)?u.nivel:'personalizado',activo:false,modulos:u.modulos,pendienteAsignacion:true,...asignacion};
   // Formato anterior: conservar identidad, nunca contraseña ni permisos supuestos.
   if(typeof u.nombre==='string'&&u.nombre.trim()&&Object.hasOwn(u,'clave')&&!Object.hasOwn(u,'usuario')&&!Object.hasOwn(u,'activo')&&!Object.hasOwn(u,'nivel')&&!Object.hasOwn(u,'modulos')){
    exigir(Object.keys(u).every(k=>['id','nombre','clave'].includes(k)),'Campos de perfil antiguo no reconocidos: '+u.id);
    return {id:u.id,usuario:u.nombre,nivel:'personalizado',activo:false,modulos:[],pendienteAsignacion:true};
   }
-  exigir(typeof u.usuario==='string'&&u.usuario.trim()&&typeof u.activo==='boolean'&&NIVELES.includes(u.nivel)&&Array.isArray(u.modulos)&&u.modulos.length&&u.modulos.every(m=>MODULOS.includes(m)),'Perfil de usuario inválido: '+u.id);return {id:u.id,usuario:u.usuario,nivel:u.nivel,activo:false,modulos:u.modulos,pendienteAsignacion:true};
+  exigir(typeof u.usuario==='string'&&u.usuario.trim()&&typeof u.activo==='boolean'&&NIVELES.includes(u.nivel)&&Array.isArray(u.modulos)&&u.modulos.length&&u.modulos.every(m=>MODULOS.includes(m)),'Perfil de usuario inválido: '+u.id);return {id:u.id,usuario:u.usuario,nivel:u.nivel,activo:false,modulos:u.modulos,pendienteAsignacion:true,...asignacion};
  });
  exigir(new Set(perfiles.filter(u=>u.uid).map(u=>u.uid)).size===perfiles.filter(u=>u.uid).length,"UID duplicado");
  const cats=[...new Set([...(d.categoriasGestionadas===true&&Array.isArray(d.categorias)?[]:['Panadería','Pastelería','Otros']),...(d.categorias||[]),...d.productos.map(p=>p.categoria)])].filter(c=>typeof c==='string'&&c.trim()&&c!=='Todas');
@@ -2804,21 +2857,62 @@ async function perfilTicketsEmpleado(){
  exigir(auth.currentUser?.uid===uid&&u?.uid===uid&&u.activo===true&&Array.isArray(u.modulos)&&u.modulos.includes('pedidos'),'Sin permiso para reimprimir pedidos');
  return u;
 }
+function pedidoEnAlcance(u,p){return !!p&&(u.sucursal?['Los Shiris','La Pradera'].includes(u.sucursal)&&p.sucursal===u.sucursal:p.usuarioId===u.id);}
+function consultaPedidosEmpleado(u){const {f,raiz}=servicios;return f.query(f.collection(raiz,'pedidos'),f.where(u.sucursal?'dato.sucursal':'dato.usuarioId','==',u.sucursal||u.id));}
+function escucharSucursal(sucursal,aplicar,estado){
+ const {f,raiz,auth}=servicios;const u=baseEmpleado?.usuarios[0];exigir(u&&u.uid===auth.currentUser?.uid&&u.sucursal===sucursal&&['Los Shiris','La Pradera'].includes(sucursal)&&u.modulos.includes('pedidos'),'Sucursal no autorizada');
+ let activo=true,autorizado=true,generacion=0,stopPedidos=null,stopPerfil=null;const vigente=()=>activo&&autorizado&&auth.currentUser?.uid===u.uid;
+ function error(e){if(vigente()){autorizado=false;generacion++;if(stopPedidos)stopPedidos();if(stopPerfil)stopPerfil();estado('No se pudo sincronizar la sucursal. Actualice o vuelva a ingresar: '+(e.code||e.message),true);}}
+ stopPerfil=f.onSnapshot(f.doc(raiz,'perfiles',idDoc(u.id)),{includeMetadataChanges:true},snap=>{if(!vigente()||snap.metadata.fromCache)return;const p=snap.data()?.dato;if(!p||p.uid!==u.uid||p.activo!==true||p.sucursal!==sucursal||!Array.isArray(p.modulos)||!p.modulos.includes('pedidos')){autorizado=false;generacion++;if(stopPedidos)stopPedidos();if(stopPerfil)stopPerfil();estado('Permisos modificados. Cierre sesión y vuelva a ingresar.',true);}},error);
+ stopPedidos=f.onSnapshot(consultaPedidosEmpleado(u),{includeMetadataChanges:true},async snap=>{
+  if(!vigente()||snap.metadata.hasPendingWrites)return;const v=++generacion;
+  if(snap.metadata.fromCache){estado('Sin conexión confirmada. Se muestran los últimos pedidos disponibles.');return;}
+  const pedidos=snap.docs.map(x=>x.data().dato).filter(p=>pedidoEnAlcance(u,p));
+  const faltantes=[...new Set(pedidos.map(p=>p.clienteId))].filter(id=>!baseEmpleado.clientes.some(c=>c.id===id));
+  const clientes=(await Promise.all(faltantes.map(async id=>{try{return (await f.getDocFromServer(f.doc(raiz,'clientes',idDoc(id)))).data()?.dato;}catch(e){return null;}}))).filter(Boolean);
+  if(vigente()&&v===generacion)aplicar(pedidos,clientes);
+ },error);
+ return ()=>{activo=false;generacion++;if(stopPedidos)stopPedidos();if(stopPerfil)stopPerfil();};
+}
 async function leerMisPedidos(){
  const u=await perfilTicketsEmpleado(),{f,raiz,auth}=servicios;
- const snap=await f.getDocsFromServer(f.query(f.collection(raiz,'pedidos'),f.where('dato.usuarioId','==',u.id)));
+ const snap=await f.getDocsFromServer(consultaPedidosEmpleado(u));
  exigir(auth.currentUser?.uid===u.uid,'Sesión finalizada');
- return snap.docs.map(x=>x.data().dato).filter(p=>p?.usuarioId===u.id);
+ return snap.docs.map(x=>x.data().dato).filter(p=>pedidoEnAlcance(u,p));
 }
 async function leerTicketPropio(id){
  const u=await perfilTicketsEmpleado(),{f,raiz,auth}=servicios;
  const snap=await f.getDocFromServer(f.doc(raiz,'pedidos',idDoc(id)));
  const pedido=snap.data()?.dato;
- exigir(pedido?.id===id&&pedido.usuarioId===u.id,'Pedido no disponible para este usuario');
+ exigir(pedido?.id===id&&pedidoEnAlcance(u,pedido),'Pedido no disponible para este usuario');
  const cli=await f.getDocFromServer(f.doc(raiz,'clientes',idDoc(pedido.clienteId)));
  const cliente=cli.data()?.dato;
  exigir(auth.currentUser?.uid===u.uid&&cliente?.id===pedido.clienteId,'Cliente no disponible o sesión finalizada');
  return {pedido,cliente};
+}
+// Reintento acotado de altas ante una revisión concurrente confirmada.
+// No se relajan las reglas ni se genera otro ID; los demás errores se propagan.
+async function altaEmpleadoConReintento(f,fs,raiz,ref,k,dato,vigente){
+ for(let intento=0;intento<4;intento++){
+  exigir(vigente(),'Sesión inválida');
+  let revisionLeida=null;
+  try{return await f.runTransaction(fs,async t=>{
+   exigir(vigente(),'Sesión inválida');
+   const m=await t.get(raiz);
+   exigir(m.exists()&&m.data().tipo==='produccion_v1'&&Number.isSafeInteger(m.data().revision),'Producción no disponible');
+   revisionLeida=m.data().revision;
+   const siguiente=revisionLeida+1;
+   t.set(ref,{orden:m.data().documentos,dato});
+   t.set(raiz,{tipo:'produccion_v1',revision:siguiente,documentos:m.data().documentos+1,ultimaColeccion:k,ultimoId:ref.id});
+   return siguiente;
+  });}catch(error){
+   if(error.code!=='permission-denied'||revisionLeida===null||intento===3||!vigente())throw error;
+   // Firestore puede evaluar las reglas contra la cabecera ya modificada antes
+   // de devolver un conflicto de transacción. Solo reintentar si avanzó en servidor.
+   const actual=await f.getDocFromServer(raiz);
+   if(!vigente()||!actual.exists()||actual.data().tipo!=='produccion_v1'||!Number.isSafeInteger(actual.data().revision)||actual.data().revision<=revisionLeida)throw error;
+  }
+ }
 }
 async function guardarEmpleado(d){
  const {f,fs,raiz,auth}=servicios;const u=baseEmpleado?.usuarios[0];exigir(u&&u.uid===auth.currentUser?.uid,'Sesión inválida');
@@ -2826,12 +2920,10 @@ async function guardarEmpleado(d){
  const dif=ks.filter(k=>canon(a[k])!==canon(d[k]));exigir(dif.length===1&&['clientes','pedidos'].includes(dif[0]),'Operación no autorizada');
  const k=dif[0];exigir(u.modulos.includes(k),'Módulo no autorizado');exigir(d[k].length===a[k].length+1&&canon(d[k].slice(0,-1))===canon(a[k]),'Solo se permite crear registros');
  const dato=d[k].at(-1);const id=idDoc(dato.id);const ref=f.doc(raiz,k,id);
- try{await f.runTransaction(fs,async t=>{
- const m=await t.get(raiz);exigir(m.data().revision===revision,'Datos modificados por otra sesión. Vuelva a ingresar.');
- t.set(ref,{orden:m.data().documentos,dato});
- t.set(raiz,{tipo:'produccion_v1',revision:revision+1,documentos:m.data().documentos+1,ultimaColeccion:k,ultimoId:id});
- });}catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
- revision++;baseEmpleado=structuredClone(d);
+ // Las altas son aditivas: usar la revisión de la transacción, nunca sobrescribir otros registros.
+ let confirmada;
+ try{confirmada=await altaEmpleadoConReintento(f,fs,raiz,ref,k,dato,()=>servicios?.auth===auth&&auth.currentUser?.uid===u.uid&&baseEmpleado===a);}catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
+ revision=confirmada;baseEmpleado=structuredClone(d);
 }
 // Actualizar exclusivamente el estado de un pedido, preservando su orden y demás campos.
 async function guardarEstadoDespacho(id,estado){
@@ -2853,6 +2945,19 @@ async function guardarEstadoDespacho(id,estado){
  }catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
  revision=esperada+1;documentosActuales=documentosActuales.map(d=>d===anterior?{...d,contenido}:d);
  return structuredClone(contenido.dato);
+}
+async function guardarDespachoSucursal(id,estado){
+ const u=await perfilTicketsEmpleado(),{f,fs,raiz,auth}=servicios;
+ exigir(['Los Shiris','La Pradera'].includes(u.sucursal)&&['Pendiente','Despachado'].includes(estado),'Despacho no autorizado');
+ const ref=f.doc(raiz,'pedidos',idDoc(id));
+ try{return await f.runTransaction(fs,async t=>{
+  const meta=await t.get(raiz),actual=await t.get(ref),pedido=actual.data()?.dato;
+  exigir(auth.currentUser?.uid===u.uid&&meta.exists()&&meta.data().tipo==='produccion_v1'&&pedido?.id===id&&pedidoEnAlcance(u,pedido),'Pedido no disponible');
+  const previo=pedido.estadoDespacho==='Despachado'?'Despachado':'Pendiente';if(previo===estado)return pedido;
+  t.update(ref,{'dato.estadoDespacho':estado});
+  t.update(raiz,{revision:meta.data().revision+1,ultimaColeccion:'pedidos',ultimoId:ref.id});
+  return {...pedido,estadoDespacho:estado};
+ });}catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
 }
 async function actualizarDespachos(){
  exigir(servicios?.auth.currentUser?.uid===ADMIN,'Administrador no autenticado');
@@ -2876,7 +2981,7 @@ async function crearCuentaEmpleado(correo,clave,existente=false){
  }
 }
 async function salir(){revision=null;documentosActuales=null;baseEmpleado=null;metaEmpleado=null;if(servicios)await servicios.b.signOut(servicios.auth);}
-window.calidadCloud={entrar,guardar,salir,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,leerMisPedidos,leerTicketPropio,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
+window.calidadCloud={entrar,guardar,salir,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,leerMisPedidos,leerTicketPropio,escucharSucursal,guardarDespachoSucursal,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
 })();
 
 </script>
