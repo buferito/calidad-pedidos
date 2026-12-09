@@ -494,8 +494,8 @@
                 display:table; width:100%; max-width:none; table-layout:fixed;
                 border-collapse:collapse; font-size:.85rem;
             }
-            .page #tbl-historial { min-width:816px; }
-            .page #tbl-mis-tickets { min-width:768px; }
+            .page #tbl-historial { min-width:868px; }
+            .page #tbl-mis-tickets { min-width:820px; }
             .historial-tabla th {
                 background:var(--pos-blue-header); color:#fff; text-align:left;
                 padding:8px 6px; line-height:1.2; overflow-wrap:normal;
@@ -508,12 +508,21 @@
             .historial-tabla th:nth-child(2) { width:118px; }
             .historial-tabla th:nth-child(4) { width:100px; }
             .historial-tabla th:nth-child(6) { width:80px; }
-            #tbl-historial th:nth-child(7) { width:200px; text-align:center; }
-            #tbl-mis-tickets th:nth-child(7) { width:152px; text-align:center; }
+            #tbl-historial th:nth-child(8) { width:200px; text-align:center; }
+            #tbl-mis-tickets th:nth-child(8) { width:152px; text-align:center; }
             .historial-tabla td:nth-child(1) { color:var(--pos-blue-header); font-weight:bold; font-variant-numeric:tabular-nums; }
             .historial-tabla td:nth-child(5) { color:var(--text-muted); font-size:.8rem; }
             .historial-tabla td:nth-child(6) { font-weight:bold; white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums; }
             .historial-tabla th:nth-child(6) { text-align:right; }
+            .historial-tabla th:nth-child(7) { width:64px; text-align:center; }
+            .historial-tabla td.historial-estado { text-align:center; }
+            .historial-estado-icono { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:6px; vertical-align:middle; }
+            .historial-estado-icono svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.3; stroke-linecap:round; stroke-linejoin:round; }
+            .historial-estado-despachado { background:#2e7d32; color:#fff; }
+            .historial-estado-hoy { background:#ffdf53; color:#493600; }
+            .historial-estado-vencido { background:#c62828; color:#fff; }
+            .historial-estado-futuro { background:#3b73b9; color:#fff; }
+            .historial-fecha-registro { display:block; color:var(--text-muted); font-size:.72rem; margin-top:3px; }
             .historial-acciones { display:flex; flex-wrap:nowrap; gap:4px; align-items:center; justify-content:center; }
             .historial-acciones button {
                 display:inline-flex; align-items:center; justify-content:center;
@@ -537,8 +546,8 @@
             #modal-detalle-pedido input[type=file], #chk-comprobante { width:100%; min-width:0; font:inherit; }
             @media (max-width:700px) {
                 .historial-acciones button { flex-basis:40px; width:40px; height:44px; }
-                #tbl-historial th:nth-child(7) { width:184px; }
-                #tbl-mis-tickets th:nth-child(7) { width:140px; }
+                #tbl-historial th:nth-child(8) { width:184px; }
+                #tbl-mis-tickets th:nth-child(8) { width:140px; }
             }
             .historial-tabla td.historial-vacio { text-align:left; color:var(--text-muted); font-weight:normal; padding:12px; }
             @media (max-width:700px) {
@@ -691,7 +700,7 @@
                         <p style="font-size:.9rem"><span id="mis-tickets-alcance">Solo pedidos registrados por su usuario.</span> Para compartir, seleccione Guardar como PDF en la impresión y adjunte el archivo en WhatsApp.</p>
                         <div class="form-group"><label for="mis-tickets-buscar">Buscar por número de pedido o cliente</label><input id="mis-tickets-buscar" type="search" oninput="renderMisTickets()" autocomplete="off"></div>
                         <p id="mis-tickets-estado" role="status" style="font-size:.9rem;overflow-wrap:anywhere"></p>
-                        <div class="historial-scroll" tabindex="0" role="region" aria-label="Tabla de historial de pedidos"><table id="tbl-mis-tickets" class="historial-tabla"><thead><tr><th>N° Pedido</th><th>Fecha/Hora</th><th>Cliente</th><th>Sucursal de retiro</th><th>Artículos</th><th>Total</th><th>Acciones</th></tr></thead><tbody id="mis-tickets-lista"></tbody></table></div>
+                        <div class="historial-scroll" tabindex="0" role="region" aria-label="Tabla de historial de pedidos"><table id="tbl-mis-tickets" class="historial-tabla"><thead><tr><th>N° Pedido</th><th>Fecha/Hora de retiro</th><th>Cliente</th><th>Sucursal de retiro</th><th>Artículos</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="mis-tickets-lista"></tbody></table></div>
                     </div>
                 </div>
 
@@ -788,11 +797,12 @@
                                 <thead>
                                     <tr>
                                         <th>N° Pedido</th>
-                                        <th>Fecha/Hora</th>
+                                        <th>Fecha/Hora de retiro</th>
                                         <th>Cliente</th>
                                         <th>Sucursal de retiro</th>
                                         <th>Artículos</th>
                                         <th>Total</th>
+                                        <th>Estado</th>
                                         <th>Acciones</th>
                                     </tr>
                                 </thead>
@@ -1978,7 +1988,8 @@
             const cont=$l('mis-tickets-lista');cont.replaceChildren();
             if(!puedeReimprimirPropios()||$l('tab-mis-tickets').classList.contains('hidden'))return;
             const q=nombreNormal($l('mis-tickets-buscar').value);
-            for(const p of misTickets){
+            const hoy=fechaCaja(new Date());
+            for(const p of ordenarHistorialPorRetiro(misTickets,hoy)){
                 if(!pedidoVisibleUsuario(p))continue;
                 const cliente=clientePedidoVisible(p.clienteId)?.nombre||'Cliente no disponible en la sesión';
                 if(!nombreNormal(p.id+' '+cliente).includes(q))continue;
@@ -1986,10 +1997,12 @@
                 const fRegistro=p.fechaRegistro?new Date(p.fechaRegistro).toLocaleString('es-EC',{timeZone:'America/Guayaquil'}):'Sin fecha';
                 const numero=p.id.startsWith('PD-')?p.id.substring(3):p.id;
                 const articulos=p.items.map(i=>`${i.cantidad}x ${i.nombre}`).join(', ');
-                for(const valor of [numero,fRegistro,cliente,p.sucursal||'No registrada',articulos,'$'+p.total.toFixed(2)]){
+                for(const valor of [numero,textoRetiroHistorial(p),cliente,p.sucursal||'No registrada',articulos,'$'+p.total.toFixed(2)]){
                     const td=fila.insertCell();td.textContent=valor;
                 }
                 fila.cells[0].title=p.id;
+                const registro=document.createElement('small');registro.className='historial-fecha-registro';registro.textContent='Registro: '+fRegistro;fila.cells[1].append(registro);
+                const estado=fila.insertCell();estado.className='historial-estado';estado.innerHTML=iconoEstadoHistorial(p,hoy);
                 const acciones=document.createElement('div');acciones.className='historial-acciones';
                 const boton=document.createElement('button');boton.type='button';boton.className='btn-primary';boton.textContent='🖨️';
                 boton.title='Imprimir ticket / Guardar PDF: '+nombreArchivoTicket(p)+'.pdf';
@@ -1999,7 +2012,7 @@
                 if(p.formaPago==='Transferencia bancaria'&&!p.comprobanteTransferencia){const adjuntar=document.createElement('button');adjuntar.type='button';adjuntar.className='historial-adjuntar';adjuntar.textContent='📎';adjuntar.title='Adjuntar comprobante de transferencia';adjuntar.setAttribute('aria-label',adjuntar.title+' '+numero);adjuntar.onclick=()=>abrirDetallePedido(p.id,true);acciones.append(adjuntar);}
                 fila.insertCell().append(acciones);
             }
-            if(!cont.children.length&&!consultandoMisTickets){const td=cont.insertRow().insertCell();td.colSpan=7;td.className='historial-vacio';td.textContent='No hay pedidos que coincidan.';}
+            if(!cont.children.length&&!consultandoMisTickets){const td=cont.insertRow().insertCell();td.colSpan=8;td.className='historial-vacio';td.textContent='No hay pedidos que coincidan.';}
         }
         async function imprimirTicketPropio(id){
             if(!puedeReimprimirPropios()||consultandoMisTickets||impresionTicketEnCurso||guardandoNube||$l('tab-mis-tickets').classList.contains('hidden')||!misTickets.some(p=>p.id===id&&pedidoVisibleUsuario(p)))return;
@@ -2428,20 +2441,64 @@
         }
 
         // ======= HISTORIAL =======
+        // Indicador exclusivamente visual. La fecha de entrega es una fecha local de Ecuador.
+        function fechaRetiroHistorial(pedido) {
+            const entrega=typeof pedido.fechaEntrega==='string'?pedido.fechaEntrega:'';
+            if(!/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)?$/.test(entrega))return '';
+            const dia=entrega.slice(0,10),fecha=new Date(dia+'T00:00:00Z');
+            return Number.isFinite(fecha.getTime())&&fecha.toISOString().slice(0,10)===dia?entrega:'';
+        }
+        function textoRetiroHistorial(pedido) {
+            const entrega=fechaRetiroHistorial(pedido);
+            if(!entrega)return '—';
+            const [anio,mes,dia]=entrega.slice(0,10).split('-');
+            return `${dia}/${mes}/${anio}${entrega.length>10?' '+entrega.slice(11,16):''}`;
+        }
+        function ordenarHistorialPorRetiro(pedidos,hoy=fechaCaja(new Date())) {
+            // Solo ordenar una copia de la vista, sin modificar los registros ni su orden en Firestore.
+            const grupo=fecha=>!fecha?3:fecha.slice(0,10)===hoy?0:fecha.slice(0,10)>hoy?1:2;
+            return pedidos.map(p=>({p,fecha:fechaRetiroHistorial(p)})).sort((a,b)=>{
+                const ga=grupo(a.fecha),gb=grupo(b.fecha);
+                return ga-gb || (ga===2?b.fecha.localeCompare(a.fecha):a.fecha.localeCompare(b.fecha)) || String(b.p.fechaRegistro||'').localeCompare(String(a.p.fechaRegistro||'')) || String(a.p.id).localeCompare(String(b.p.id));
+            }).map(x=>x.p);
+        }
+        function estadoVisualHistorial(pedido,hoy=fechaCaja(new Date())) {
+            if(estadoDespacho(pedido)==='Despachado')return 'despachado';
+            const entrega=fechaRetiroHistorial(pedido);
+            if(!entrega)return 'sin-fecha';
+            const dia=entrega.slice(0,10);
+            return dia<hoy?'vencido':dia===hoy?'hoy':'futuro';
+        }
+        function iconoEstadoHistorial(pedido,hoy) {
+            const clave=estadoVisualHistorial(pedido,hoy);
+            // Compatibilidad con pedidos históricos sin fecha: no presentar un quinto estado.
+            if(clave==='sin-fecha')return '<span title="Fecha de retiro no registrada" aria-label="Fecha de retiro no registrada">—</span>';
+            const iconos={
+                despachado:['Despachado','<path d="m5 12 4 4L19 6"/>'],
+                hoy:['Pendiente · entrega hoy','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><circle cx="12" cy="15" r="1.5" fill="currentColor"/>'],
+                vencido:['Pendiente · fecha de entrega vencida','<path d="M10.3 4.5 3 18a2 2 0 0 0 1.7 3h14.6a2 2 0 0 0 1.7-3L13.7 4.5a2 2 0 0 0-3.4 0Z"/><path d="M12 10v4m0 3h.01"/>'],
+                futuro:['Pendiente · entrega futura','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 15h8m-3-3 3 3-3 3"/>']
+            };
+            const [nombre,forma]=iconos[clave];
+            const etiqueta=nombre+(fechaRetiroHistorial(pedido)?' · Retiro: '+textoRetiroHistorial(pedido):'');
+            return `<span class="historial-estado-icono historial-estado-${clave}" role="img" title="${escLocal(etiqueta)}" aria-label="${escLocal(etiqueta)}"><svg viewBox="0 0 24 24" aria-hidden="true">${forma}</svg></span>`;
+        }
         function renderizarHistorial() {
             const tbody = document.querySelector("#tbl-historial tbody");
-            tbody.innerHTML = db.pedidos.slice().reverse().map(p => {
+            const hoy=fechaCaja(new Date());
+            tbody.innerHTML = ordenarHistorialPorRetiro(db.pedidos,hoy).map(p => {
                 const cliente = db.clientes.find(c => c.id === p.clienteId);
                 const itemsStr = p.items.map(i => `${i.cantidad}x ${i.nombre}`).join(', ');
                 const fRegistro = p.fechaRegistro ? new Date(p.fechaRegistro).toLocaleString() : "N/A";
                 return `
                     <tr>
                         <td title="${escLocal(p.id)}">${p.id.substring(3)}</td>
-                        <td>${fRegistro}</td>
+                        <td>${escLocal(textoRetiroHistorial(p))}<small class="historial-fecha-registro">Registro: ${escLocal(fRegistro)}</small></td>
                         <td>${escLocal(cliente ? cliente.nombre : 'Desc')}</td>
                         <td>${escLocal(p.sucursal || 'No registrada')}</td>
                         <td>${escLocal(itemsStr)}</td>
                         <td>$${p.total.toFixed(2)}</td>
+                        <td class="historial-estado">${iconoEstadoHistorial(p,hoy)}</td>
                         <td><div class="historial-acciones">
                             <button type="button" class="btn-primary" onclick="imprimirFactura('${p.id}', 'ticket')" title="Imprimir ticket / Guardar PDF" aria-label="Imprimir ticket / Guardar PDF">🖨️</button>
                             <button type="button" class="btn-primary historial-orden" onclick="imprimirFactura('${p.id}', 'normal')" title="Imprimir orden de pedido" aria-label="Imprimir orden de pedido">📝</button>
