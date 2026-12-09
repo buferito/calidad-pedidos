@@ -484,6 +484,71 @@
         @media screen and (min-width: 700px) and (max-width: 1050px), screen and (min-width: 700px) and (max-width: 1366px) and (pointer: coarse) {
             .vista-pedidos .pos-products-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
         }
+        /* Formato de tabla compartido exclusivamente por los dos historiales de pedidos. */
+        @media screen {
+            #sub-historial .historial-scroll, #tab-mis-tickets .historial-scroll {
+                width:100%; max-width:100%; min-width:0; overflow-x:auto;
+                -webkit-overflow-scrolling:touch;
+            }
+            .page #tbl-historial, .page #tbl-mis-tickets {
+                display:table; width:100%; max-width:none; table-layout:fixed;
+                border-collapse:collapse; font-size:.85rem;
+            }
+            .page #tbl-historial { min-width:816px; }
+            .page #tbl-mis-tickets { min-width:768px; }
+            .historial-tabla th {
+                background:var(--pos-blue-header); color:#fff; text-align:left;
+                padding:8px 6px; line-height:1.2; overflow-wrap:normal;
+            }
+            .page .historial-tabla td {
+                padding:6px; vertical-align:middle; line-height:1.3;
+                border-bottom:1px solid #e0e6ed; overflow-wrap:anywhere;
+            }
+            .historial-tabla th:nth-child(1) { width:116px; }
+            .historial-tabla th:nth-child(2) { width:118px; }
+            .historial-tabla th:nth-child(4) { width:100px; }
+            .historial-tabla th:nth-child(6) { width:80px; }
+            #tbl-historial th:nth-child(7) { width:200px; text-align:center; }
+            #tbl-mis-tickets th:nth-child(7) { width:152px; text-align:center; }
+            .historial-tabla td:nth-child(1) { color:var(--pos-blue-header); font-weight:bold; font-variant-numeric:tabular-nums; }
+            .historial-tabla td:nth-child(5) { color:var(--text-muted); font-size:.8rem; }
+            .historial-tabla td:nth-child(6) { font-weight:bold; white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums; }
+            .historial-tabla th:nth-child(6) { text-align:right; }
+            .historial-acciones { display:flex; flex-wrap:nowrap; gap:4px; align-items:center; justify-content:center; }
+            .historial-acciones button {
+                display:inline-flex; align-items:center; justify-content:center;
+                flex:0 0 44px; width:44px; height:44px; padding:0;
+                font-size:1.05rem; line-height:1;
+            }
+            .historial-acciones button:focus-visible { outline:2px solid var(--pos-blue-header); outline-offset:2px; }
+            .historial-acciones .historial-orden { background:var(--warning); }
+            .historial-acciones .historial-detalle { background:var(--pos-blue-header); color:white; }
+            .historial-acciones .historial-adjuntar { background:#2e7d32; color:white; }
+            #modal-detalle-pedido .detalle-datos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:10px; margin:12px 0; }
+            #modal-detalle-pedido .detalle-datos div { overflow-wrap:anywhere; }
+            #modal-detalle-pedido .detalle-datos strong { display:block; color:var(--pos-blue-header); font-size:.85rem; }
+            #modal-detalle-pedido td, #modal-detalle-pedido th { padding:7px; border-bottom:1px solid var(--border); text-align:left; overflow-wrap:anywhere; }
+            #modal-detalle-pedido th { color:var(--pos-blue-header); }
+            #modal-detalle-pedido img, #chk-comprobante-preview { display:block; max-width:100%; height:auto; margin:8px auto; border:1px solid var(--border); border-radius:6px; }
+            #chk-comprobante-preview { max-height:180px; object-fit:contain; }
+            #detalle-comprobante-imagen { cursor:zoom-in; }
+            #detalle-comprobante-imagen.ampliada { max-width:none; cursor:zoom-out; }
+            #modal-detalle-pedido button, #chk-comprobante-quitar { min-height:42px; padding:8px 12px; }
+            #modal-detalle-pedido input[type=file], #chk-comprobante { width:100%; min-width:0; font:inherit; }
+            @media (max-width:700px) {
+                .historial-acciones button { flex-basis:40px; width:40px; height:44px; }
+                #tbl-historial th:nth-child(7) { width:184px; }
+                #tbl-mis-tickets th:nth-child(7) { width:140px; }
+            }
+            .historial-tabla td.historial-vacio { text-align:left; color:var(--text-muted); font-weight:normal; padding:12px; }
+            @media (max-width:700px) {
+                .historial-scroll { border:1px solid #d3deed; border-radius:6px; }
+                .historial-tabla th:last-child, .historial-tabla td:last-child:not(.historial-vacio) {
+                    position:sticky; right:0; z-index:1; box-shadow:-3px 0 5px #00000012;
+                }
+                .historial-tabla td:last-child:not(.historial-vacio) { background:var(--surface); }
+            }
+        }
 </style>
 </head>
 <body>
@@ -626,7 +691,7 @@
                         <p style="font-size:.9rem"><span id="mis-tickets-alcance">Solo pedidos registrados por su usuario.</span> Para compartir, seleccione Guardar como PDF en la impresión y adjunte el archivo en WhatsApp.</p>
                         <div class="form-group"><label for="mis-tickets-buscar">Buscar por número de pedido o cliente</label><input id="mis-tickets-buscar" type="search" oninput="renderMisTickets()" autocomplete="off"></div>
                         <p id="mis-tickets-estado" role="status" style="font-size:.9rem;overflow-wrap:anywhere"></p>
-                        <div id="mis-tickets-lista" style="display:grid;gap:8px"></div>
+                        <div class="historial-scroll" tabindex="0" role="region" aria-label="Tabla de historial de pedidos"><table id="tbl-mis-tickets" class="historial-tabla"><thead><tr><th>N° Pedido</th><th>Fecha/Hora</th><th>Cliente</th><th>Sucursal de retiro</th><th>Artículos</th><th>Total</th><th>Acciones</th></tr></thead><tbody id="mis-tickets-lista"></tbody></table></div>
                     </div>
                 </div>
 
@@ -719,7 +784,7 @@
                         <div class="panel-card">
                             <h2 style="color: var(--pos-blue-header); margin-top: 0;">Historial de Pedidos Registrados</h2>
                             <button class="btn-danger" onclick="eliminarTodasLasVentas()" style="padding: 8px 15px; margin-bottom: 12px;">🗑️ Eliminar todos los pedidos</button>
-                            <table id="tbl-historial">
+                            <div class="historial-scroll" tabindex="0" role="region" aria-label="Tabla de historial de pedidos registrados"><table id="tbl-historial" class="historial-tabla">
                                 <thead>
                                     <tr>
                                         <th>N° Pedido</th>
@@ -728,11 +793,11 @@
                                         <th>Sucursal de retiro</th>
                                         <th>Artículos</th>
                                         <th>Total</th>
-                                        <th style="text-align: right;">Acciones</th>
+                                        <th>Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody></tbody>
-                            </table>
+                            </table></div>
                         </div>
                     </div>
 
@@ -936,7 +1001,7 @@
             <div class="form-row" style="margin-bottom: 10px;">
                 <div class="form-group">
                     <label>Forma de pago:</label>
-                    <select id="chk-forma-pago">
+                    <select id="chk-forma-pago" onchange="actualizarCampoComprobante()">
                         <option value="Transferencia bancaria">Transferencia</option>
                         <option value="Pagos de una">De una</option>
                     </select>
@@ -955,6 +1020,13 @@
                 </div>
             </div>
 
+            <div id="chk-comprobante-grupo" class="form-group" style="margin-bottom:10px">
+                <label for="chk-comprobante">Comprobante de transferencia (opcional)</label>
+                <input id="chk-comprobante" type="file" accept="image/jpeg,image/png,image/webp" onchange="seleccionarComprobanteCheckout()">
+                <small id="chk-comprobante-estado" role="status">Puede adjuntarlo posteriormente desde el historial del usuario.</small>
+                <img id="chk-comprobante-preview" class="hidden" alt="Vista previa del comprobante">
+                <button type="button" id="chk-comprobante-quitar" class="btn-secondary hidden" onclick="limpiarComprobanteCheckout()">Quitar imagen</button>
+            </div>
             <div class="form-group" style="margin-bottom: 10px;">
                 <label>Sucursal de donde retira pedido:</label>
                 <select id="chk-sucursal">
@@ -988,6 +1060,25 @@
         </div>
     </div>
 
+    <!-- Detalle y comprobante: consulta de historial, sin modificar importes. -->
+    <div id="modal-detalle-pedido" class="modal-overlay hidden">
+        <div class="modal-content acceso-amplio" role="dialog" aria-modal="true" aria-labelledby="detalle-pedido-titulo" style="max-width:760px;width:94%">
+            <div class="menu-panel-cabecera"><h2 id="detalle-pedido-titulo" style="color:var(--pos-blue-header)">Detalle del pedido</h2><button type="button" class="btn-secondary" onclick="cerrarDetallePedido()">Cerrar</button></div>
+            <p id="detalle-pedido-aviso" role="status"></p>
+            <div id="detalle-pedido-datos"></div>
+            <section id="detalle-comprobante-seccion" class="hidden" style="border-top:1px solid var(--border);padding-top:10px">
+                <h3>Comprobante de transferencia</h3>
+                <p id="detalle-comprobante-texto"></p>
+                <div style="overflow:auto;max-width:100%"><img id="detalle-comprobante-imagen" class="hidden" alt="Comprobante de transferencia" onclick="this.classList.toggle('ampliada')" title="Pulse para ampliar o reducir"></div>
+                <div id="detalle-comprobante-carga" class="hidden">
+                    <div class="form-group"><label for="detalle-comprobante-archivo">Adjuntar imagen (JPG, PNG o WebP)</label><input id="detalle-comprobante-archivo" type="file" accept="image/jpeg,image/png,image/webp" onchange="seleccionarComprobanteHistorial()"></div>
+                    <p id="detalle-comprobante-estado" role="status"></p>
+                    <img id="detalle-comprobante-preview" class="hidden" alt="Vista previa del comprobante por guardar" style="max-height:260px;object-fit:contain">
+                    <button type="button" id="detalle-comprobante-guardar" class="btn-success" disabled onclick="guardarComprobanteHistorial()">Guardar comprobante</button>
+                </div>
+            </section>
+        </div>
+    </div>
     <!-- Modal Opciones de Impresión (Reimpresión y Post-Proceso) -->
     <div id="modal-imprimir" class="modal-overlay hidden">
         <div class="modal-content">
@@ -1248,6 +1339,7 @@
             if(!forzar&&carrito.length&&!confirm('Hay un pedido sin guardar. ¿Cerrar sesión y descartarlo?'))return;
             detenerSincronizacionPedidos();
             detenerSucursal();
+            limpiarComprobanteCheckout();cerrarDetallePedido();
             cerrarMisTickets();
             $l('print-area').replaceChildren();
             versionSesion++;sesionAdministrador=false;usuarioActual=null;restablecerPedidoGrafico();
@@ -1627,12 +1719,14 @@
             document.getElementById("chk-forma-pago").value = "Transferencia bancaria";
             document.getElementById("chk-estado-pago").value = "Pagado";
             toggleAbono();
+            limpiarComprobanteCheckout();actualizarCampoComprobante();
             const selectorSucursal=$l('chk-sucursal');selectorSucursal.disabled=!!sucursalUsuario();if(sucursalUsuario())selectorSucursal.value=sucursalUsuario();
             
             document.getElementById("modal-checkout").classList.remove("hidden");
         }
 
         function cerrarModalCheckout() {
+            limpiarComprobanteCheckout();
             document.getElementById("modal-checkout").classList.add("hidden");
         }
 
@@ -1689,6 +1783,8 @@
             const cliente = db.clientes.find(c => c.id === idCli);
             if (!cliente) { alert("El cliente del pedido ya no está disponible. Cancele y seleccione nuevamente."); return; }
             
+            if(preparandoComprobanteCheckout)return alert('Espere a que se prepare la imagen del comprobante.');
+            if($l('chk-forma-pago').value==='Transferencia bancaria'&&$l('chk-comprobante').files.length&&!comprobanteCheckout)return alert('La imagen no se pudo preparar. Seleccione otra o quite la imagen.');
             const itemsProcesados = obtenerItemsCheckout();
             if(!sesionAdministrador && itemsProcesados.length>4)return alert("Máximo 4 productos distintos por pedido de usuario. Consulte al administrador.");
             const totalCentavos = totalCheckoutCentavos(itemsProcesados);
@@ -1735,7 +1831,8 @@
                 saldoPendiente: (totalCentavos - pagadoCentavos) / 100,
                 sucursal: sucursal,
                 fechaPedido: fechaPedido,
-                fechaEntrega: fechaEntrega
+                fechaEntrega: fechaEntrega,
+                ...(formaPago==='Transferencia bancaria'&&comprobanteCheckout?{comprobanteTransferencia:comprobanteCheckout}:{})
             };
 
             if (!await guardarCandidato({...db,pedidos:[...db.pedidos,nuevoPedido]})) return;
@@ -1753,6 +1850,103 @@
             calcularDashboard();
         }
 
+        // ======= COMPROBANTE DE TRANSFERENCIA (únicamente pedido e historial) =======
+        const LIMITE_COMPROBANTE=200000;
+        function comprobanteValido(v){return typeof v==='string'&&v.length<=LIMITE_COMPROBANTE&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v);}
+        async function prepararComprobante(archivo){
+            if(!archivo||!['image/jpeg','image/png','image/webp'].includes(archivo.type)||archivo.size>15*1024*1024)throw Error('Seleccione una imagen JPG, PNG o WebP de hasta 15 MB.');
+            const url=URL.createObjectURL(archivo);
+            try{
+                const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(Error('No se pudo abrir la imagen.'));img.src=url;});
+                if(!img.naturalWidth||!img.naturalHeight)throw Error('Imagen inválida.');
+                const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+                if(!ctx)throw Error('No se pudo preparar la imagen.');
+                for(const lado of [1800,1500,1200,1000,800]){
+                    const escala=Math.min(1,lado/Math.max(img.naturalWidth,img.naturalHeight));
+                    canvas.width=Math.max(1,Math.round(img.naturalWidth*escala));canvas.height=Math.max(1,Math.round(img.naturalHeight*escala));
+                    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+                    for(const calidad of [.86,.74,.62,.50]){const dato=canvas.toDataURL('image/jpeg',calidad);if(comprobanteValido(dato))return dato;}
+                }
+                throw Error('No se pudo reducir el comprobante. Recorte la imagen e intente nuevamente.');
+            }finally{URL.revokeObjectURL(url);}
+        }
+        function mostrarComprobante(el,dato){el.classList.toggle('hidden',!comprobanteValido(dato));if(comprobanteValido(dato))el.src=dato;else el.removeAttribute('src');}
+        let comprobanteCheckout='',versionComprobanteCheckout=0,preparandoComprobanteCheckout=false;
+        function limpiarComprobanteCheckout(){versionComprobanteCheckout++;preparandoComprobanteCheckout=false;comprobanteCheckout='';$l('chk-comprobante').value='';mostrarComprobante($l('chk-comprobante-preview'),'');$l('chk-comprobante-quitar').classList.add('hidden');$l('chk-comprobante-estado').textContent='Opcional. Revise que los datos de la imagen sean legibles.';}
+        function actualizarCampoComprobante(){const visible=$l('chk-forma-pago').value==='Transferencia bancaria';$l('chk-comprobante-grupo').classList.toggle('hidden',!visible);if(!visible)limpiarComprobanteCheckout();}
+        async function seleccionarComprobanteCheckout(){
+            const campo=$l('chk-comprobante'),archivo=campo.files[0],v=++versionComprobanteCheckout,sesion=versionSesion;
+            comprobanteCheckout='';mostrarComprobante($l('chk-comprobante-preview'),'');$l('chk-comprobante-quitar').classList.toggle('hidden',!archivo);
+            if(!archivo){limpiarComprobanteCheckout();return;}
+            preparandoComprobanteCheckout=true;$l('chk-comprobante-estado').textContent='Preparando imagen…';
+            const vigente=()=>v===versionComprobanteCheckout&&sesion===versionSesion&&!$l('modal-checkout').classList.contains('hidden')&&$l('chk-forma-pago').value==='Transferencia bancaria';
+            try{const dato=await prepararComprobante(archivo);if(!vigente())return;comprobanteCheckout=dato;mostrarComprobante($l('chk-comprobante-preview'),dato);$l('chk-comprobante-estado').textContent='Imagen preparada. Compruebe que sea legible.';}
+            catch(e){if(vigente())$l('chk-comprobante-estado').textContent=e.message;}
+            finally{if(v===versionComprobanteCheckout)preparandoComprobanteCheckout=false;}
+        }
+        let detallePedidoActual=null,detalleImagen='',versionDetallePedido=0,versionImagenDetalle=0;
+        function pedidoEnHistorial(id){
+            if(sesionAdministrador)return !$l('tab-administrador').classList.contains('hidden')&&!$l('sub-historial').classList.contains('hidden')&&db.pedidos.some(p=>p.id===id);
+            return puedeReimprimirPropios()&&!$l('tab-mis-tickets').classList.contains('hidden')&&misTickets.some(p=>p.id===id&&pedidoVisibleUsuario(p));
+        }
+        function cerrarDetallePedido(){
+            versionDetallePedido++;versionImagenDetalle++;detallePedidoActual=null;detalleImagen='';
+            $l('modal-detalle-pedido').classList.add('hidden');$l('detalle-pedido-datos').replaceChildren();$l('detalle-pedido-aviso').textContent='';
+            $l('detalle-comprobante-seccion').classList.add('hidden');$l('detalle-comprobante-carga').classList.add('hidden');$l('detalle-comprobante-archivo').value='';$l('detalle-comprobante-estado').textContent='';$l('detalle-comprobante-guardar').disabled=true;
+            $l('detalle-comprobante-imagen').classList.remove('ampliada');mostrarComprobante($l('detalle-comprobante-imagen'),'');mostrarComprobante($l('detalle-comprobante-preview'),'');
+        }
+        function renderDetallePedido(p,c){
+            const cont=$l('detalle-pedido-datos');cont.replaceChildren();const datos=document.createElement('div');datos.className='detalle-datos';
+            const money=n=>typeof n==='number'&&Number.isFinite(n)?'$'+n.toFixed(2):'No registrado';
+            const f=p.fechaRegistro?new Date(p.fechaRegistro).toLocaleString('es-EC',{timeZone:'America/Guayaquil'}):'No registrada';
+            for(const [k,v] of [['N° Pedido',p.id],['Fecha de registro',f],['Usuario que receptó',p.usuarioPedido||'No registrado'],['Cliente',c?.nombre||'Cliente no disponible'],['CI/RUC',c?.cedula||'—'],['Teléfono',c?.telefono||'—'],['Dirección',c?.direccion||'—'],['Sucursal de retiro',p.sucursal||'No registrada'],['Fecha del pedido',p.fechaPedido||'No registrada'],['Entrega prevista',p.fechaEntrega?.replace('T',' ')||'No definida'],['Estado de despacho',estadoDespacho(p)],['Forma de pago',p.formaPago||'No registrada'],['Modalidad de pago',p.estadoPago||'No registrada'],['Abono',money(p.abono)],['Monto pagado',money(p.montoPagado)],['Saldo pendiente',money(p.saldoPendiente)],['Total',money(p.total)]]){
+                const d=document.createElement('div'),label=document.createElement('strong');label.textContent=k;d.append(label,document.createTextNode(v));datos.append(d);
+            }
+            cont.append(datos);const tabla=document.createElement('table');tabla.innerHTML='<thead><tr><th>Cant.</th><th>Producto</th><th>Precio U.</th><th>Subtotal</th></tr></thead><tbody></tbody>';const tbody=tabla.tBodies[0];
+            for(const i of p.items){const tr=tbody.insertRow();for(const v of [i.cantidad,i.nombre,money(i.precio),money(i.cantidad*i.precio)])tr.insertCell().textContent=v;}
+            cont.append(tabla);$l('detalle-comprobante-seccion').classList.remove('hidden');
+            const transferencia=p.formaPago==='Transferencia bancaria',tiene=comprobanteValido(p.comprobanteTransferencia);
+            $l('detalle-comprobante-texto').textContent=!transferencia?'No corresponde a transferencia bancaria.':tiene?'Imagen adjunta. Pulse sobre ella para ampliar.':'Sin comprobante adjunto.';
+            mostrarComprobante($l('detalle-comprobante-imagen'),tiene?p.comprobanteTransferencia:'');
+            $l('detalle-comprobante-carga').classList.toggle('hidden',sesionAdministrador||!transferencia||!!p.comprobanteTransferencia);
+        }
+        async function abrirDetallePedido(id,adjuntar=false){
+            if(guardandoNube||!pedidoEnHistorial(id))return;
+            cerrarDetallePedido();const v=versionDetallePedido,sesion=versionSesion;
+            $l('modal-detalle-pedido').classList.remove('hidden');$l('detalle-pedido-aviso').textContent='Consultando pedido en Firestore…';
+            const vigente=()=>v===versionDetallePedido&&sesion===versionSesion&&pedidoEnHistorial(id)&&!$l('modal-detalle-pedido').classList.contains('hidden');
+            try{
+                const {pedido,cliente}=await window.calidadCloud.leerDetallePedido(id);
+                if(!vigente()||(!sesionAdministrador&&!pedidoVisibleUsuario(pedido)))return;
+                detallePedidoActual={pedido,cliente};renderDetallePedido(pedido,cliente);$l('detalle-pedido-aviso').textContent='';
+                if(adjuntar&&!$l('detalle-comprobante-carga').classList.contains('hidden'))$l('detalle-comprobante-archivo').focus();
+            }catch(e){if(vigente())$l('detalle-pedido-aviso').textContent='No se pudo consultar el pedido: '+(e.code||e.message);}
+        }
+        async function seleccionarComprobanteHistorial(){
+            const archivo=$l('detalle-comprobante-archivo').files[0],v=++versionImagenDetalle,sesion=versionSesion;
+            detalleImagen='';mostrarComprobante($l('detalle-comprobante-preview'),'');$l('detalle-comprobante-guardar').disabled=true;
+            if(!archivo){$l('detalle-comprobante-estado').textContent='';return;}
+            if(sesionAdministrador||!detallePedidoActual||!pedidoEnHistorial(detallePedidoActual.pedido.id)||$l('detalle-comprobante-carga').classList.contains('hidden'))return;
+            $l('detalle-comprobante-estado').textContent='Preparando imagen…';const vigente=()=>v===versionImagenDetalle&&sesion===versionSesion&&detallePedidoActual&&!$l('modal-detalle-pedido').classList.contains('hidden');
+            try{const dato=await prepararComprobante(archivo);if(!vigente())return;detalleImagen=dato;mostrarComprobante($l('detalle-comprobante-preview'),dato);$l('detalle-comprobante-guardar').disabled=false;$l('detalle-comprobante-estado').textContent='Revise que la imagen sea legible antes de guardar.';}
+            catch(e){if(vigente())$l('detalle-comprobante-estado').textContent=e.message;}
+        }
+        async function guardarComprobanteHistorial(){
+            const p=detallePedidoActual?.pedido;
+            if(!p||sesionAdministrador||guardandoNube||escrituraBloqueada||!pedidoEnHistorial(p.id)||!pedidoVisibleUsuario(p)||p.formaPago!=='Transferencia bancaria'||p.comprobanteTransferencia||!comprobanteValido(detalleImagen))return;
+            if(!confirm('¿Guardar este comprobante en el pedido '+p.id+'? No se modificarán los importes. La imagen no podrá reemplazarse desde el historial.'))return;
+            const v=versionDetallePedido,sesion=versionSesion;guardandoNube=true;$l('nube-ocupada').classList.remove('hidden');$l('detalle-comprobante-guardar').disabled=true;
+            try{
+                const actualizado=await window.calidadCloud.guardarComprobantePedido(p.id,detalleImagen);
+                if(v!==versionDetallePedido||sesion!==versionSesion)return;
+                detallePedidoActual={pedido:actualizado,cliente:detallePedidoActual.cliente};detalleImagen='';$l('detalle-comprobante-archivo').value='';mostrarComprobante($l('detalle-comprobante-preview'),'');
+                // Solo actualizar la copia de consulta, nunca db.pedidos/baseEmpleado.
+                misTickets=misTickets.map(x=>x.id===p.id?actualizado:x);renderMisTickets();renderDetallePedido(actualizado,detallePedidoActual.cliente);
+                $l('detalle-pedido-aviso').textContent='Comprobante guardado en Firestore. Importes sin cambios.';
+            }catch(e){if(v===versionDetallePedido&&sesion===versionSesion){$l('detalle-pedido-aviso').textContent='No se confirmó el guardado. Cierre el detalle y vuelva a consultar antes de intentar nuevamente. '+(e.code||e.message);$l('detalle-comprobante-carga').classList.add('hidden');}}
+            finally{guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
+        }
+
         // ======= IMPRESIÓN =======
         function cerrarModalImprimir() { document.getElementById("modal-imprimir").classList.add("hidden"); }
 
@@ -1760,7 +1954,7 @@
         let misTickets=[], versionMisTickets=0, consultandoMisTickets=false, impresionTicketEnCurso=false;
         function puedeReimprimirPropios(){return !sesionAdministrador&&!!usuarioActual&&puedeModulo('pedidos');}
         function modalMisTicketsVigente(sesion,version){return versionSesion===sesion&&versionMisTickets===version&&puedeReimprimirPropios()&&!$l('tab-mis-tickets').classList.contains('hidden');}
-        function cerrarMisTickets(){versionMisTickets++;consultandoMisTickets=false;misTickets=[];$l('tab-mis-tickets').classList.add('hidden');$l('mis-tickets-lista').replaceChildren();$l('mis-tickets-buscar').value='';$l('mis-tickets-estado').textContent='';}
+        function cerrarMisTickets(){cerrarDetallePedido();versionMisTickets++;consultandoMisTickets=false;misTickets=[];$l('tab-mis-tickets').classList.add('hidden');$l('mis-tickets-lista').replaceChildren();$l('mis-tickets-buscar').value='';$l('mis-tickets-estado').textContent='';}
         function abrirMisTickets(){
             if(!puedeReimprimirPropios()||guardandoNube)return;
             cambiarPestana('mis-tickets');
@@ -1788,15 +1982,24 @@
                 if(!pedidoVisibleUsuario(p))continue;
                 const cliente=clientePedidoVisible(p.clienteId)?.nombre||'Cliente no disponible en la sesión';
                 if(!nombreNormal(p.id+' '+cliente).includes(q))continue;
-                const fila=document.createElement('div');fila.style.cssText='border:1px solid var(--border);border-radius:8px;padding:10px;display:grid;gap:6px;overflow-wrap:anywhere';
-                const titulo=document.createElement('strong');titulo.textContent=p.id+' · $'+p.total.toFixed(2);
-                const detalle=document.createElement('span');detalle.textContent=cliente+' · '+(p.fechaRegistro?new Date(p.fechaRegistro).toLocaleString('es-EC',{timeZone:'America/Guayaquil'}):'Sin fecha');
-                const sucursal=document.createElement('span');sucursal.textContent='Sucursal de retiro: '+(p.sucursal||'No registrada');
-                const archivo=document.createElement('small');archivo.textContent='PDF: '+nombreArchivoTicket(p)+'.pdf';
-                const boton=document.createElement('button');boton.type='button';boton.className='btn-primary';boton.style.padding='10px';boton.textContent='🧾 Imprimir ticket / Guardar PDF';boton.onclick=()=>imprimirTicketPropio(p.id);
-                fila.append(titulo,detalle,sucursal,archivo,boton);cont.append(fila);
+                const fila=cont.insertRow();
+                const fRegistro=p.fechaRegistro?new Date(p.fechaRegistro).toLocaleString('es-EC',{timeZone:'America/Guayaquil'}):'Sin fecha';
+                const numero=p.id.startsWith('PD-')?p.id.substring(3):p.id;
+                const articulos=p.items.map(i=>`${i.cantidad}x ${i.nombre}`).join(', ');
+                for(const valor of [numero,fRegistro,cliente,p.sucursal||'No registrada',articulos,'$'+p.total.toFixed(2)]){
+                    const td=fila.insertCell();td.textContent=valor;
+                }
+                fila.cells[0].title=p.id;
+                const acciones=document.createElement('div');acciones.className='historial-acciones';
+                const boton=document.createElement('button');boton.type='button';boton.className='btn-primary';boton.textContent='🖨️';
+                boton.title='Imprimir ticket / Guardar PDF: '+nombreArchivoTicket(p)+'.pdf';
+                boton.setAttribute('aria-label','Imprimir ticket / Guardar PDF del pedido '+numero);boton.onclick=()=>imprimirTicketPropio(p.id);
+                acciones.append(boton);
+                const detalleBtn=document.createElement('button');detalleBtn.type='button';detalleBtn.className='historial-detalle';detalleBtn.textContent='🔎';detalleBtn.title='Ver detalle del pedido';detalleBtn.setAttribute('aria-label',detalleBtn.title+' '+numero);detalleBtn.onclick=()=>abrirDetallePedido(p.id);acciones.append(detalleBtn);
+                if(p.formaPago==='Transferencia bancaria'&&!p.comprobanteTransferencia){const adjuntar=document.createElement('button');adjuntar.type='button';adjuntar.className='historial-adjuntar';adjuntar.textContent='📎';adjuntar.title='Adjuntar comprobante de transferencia';adjuntar.setAttribute('aria-label',adjuntar.title+' '+numero);adjuntar.onclick=()=>abrirDetallePedido(p.id,true);acciones.append(adjuntar);}
+                fila.insertCell().append(acciones);
             }
-            if(!cont.children.length&&!consultandoMisTickets)cont.textContent='No hay pedidos que coincidan.';
+            if(!cont.children.length&&!consultandoMisTickets){const td=cont.insertRow().insertCell();td.colSpan=7;td.className='historial-vacio';td.textContent='No hay pedidos que coincidan.';}
         }
         async function imprimirTicketPropio(id){
             if(!puedeReimprimirPropios()||consultandoMisTickets||impresionTicketEnCurso||guardandoNube||$l('tab-mis-tickets').classList.contains('hidden')||!misTickets.some(p=>p.id===id&&pedidoVisibleUsuario(p)))return;
@@ -2070,7 +2273,7 @@
                 actualizarVistaSucursal('Sincronización automática activa · '+sucursal);
             },(mensaje,revocado=false)=>{
                 if(!vigente())return;sucursalConfirmada=false;
-                if(revocado){pedidosSucursal=[];clientesSucursal.clear();}
+                if(revocado){pedidosSucursal=[];clientesSucursal.clear();cerrarDetallePedido();}
                 actualizarVistaSucursal(mensaje);
             });
         }
@@ -2233,17 +2436,18 @@
                 const fRegistro = p.fechaRegistro ? new Date(p.fechaRegistro).toLocaleString() : "N/A";
                 return `
                     <tr>
-                        <td style="font-weight:bold; color:var(--pos-blue-header);">${p.id.substring(3)}</td>
+                        <td title="${escLocal(p.id)}">${p.id.substring(3)}</td>
                         <td>${fRegistro}</td>
                         <td>${escLocal(cliente ? cliente.nombre : 'Desc')}</td>
                         <td>${escLocal(p.sucursal || 'No registrada')}</td>
-                        <td style="font-size:0.8rem; color:var(--text-muted); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escLocal(itemsStr)}</td>
-                        <td style="font-weight:bold;">$${p.total.toFixed(2)}</td>
-                        <td style="text-align: right;">
-                            <button class="btn-primary" style="padding: 4px 8px; font-size:0.8rem;" onclick="imprimirFactura('${p.id}', 'ticket')">🧾</button>
-                            <button class="btn-primary" style="padding: 4px 8px; font-size:0.8rem; background:var(--warning);" onclick="imprimirFactura('${p.id}', 'normal')">📝</button>
-                            <button class="btn-danger" style="padding: 4px 8px; font-size:0.8rem;" onclick="eliminarPedido('${p.id}')" title="Eliminar definitivamente este pedido" aria-label="Eliminar definitivamente este pedido">🗑️ Eliminar</button>
-                        </td>
+                        <td>${escLocal(itemsStr)}</td>
+                        <td>$${p.total.toFixed(2)}</td>
+                        <td><div class="historial-acciones">
+                            <button type="button" class="btn-primary" onclick="imprimirFactura('${p.id}', 'ticket')" title="Imprimir ticket / Guardar PDF" aria-label="Imprimir ticket / Guardar PDF">🖨️</button>
+                            <button type="button" class="btn-primary historial-orden" onclick="imprimirFactura('${p.id}', 'normal')" title="Imprimir orden de pedido" aria-label="Imprimir orden de pedido">📝</button>
+                            <button type="button" class="historial-detalle" onclick="abrirDetallePedido('${p.id}')" title="Ver detalle del pedido" aria-label="Ver detalle del pedido">🔎</button>
+                            <button type="button" class="btn-danger" onclick="eliminarPedido('${p.id}')" title="Eliminar definitivamente este pedido" aria-label="Eliminar definitivamente este pedido">🗑️</button>
+                        </div></td>
                     </tr>
                 `;
             }).join('');
@@ -2625,6 +2829,7 @@ const NIVELES=['pedidos','consulta','gestion','personalizado'];
 const MAX_DOCS=4000, MAX_DOC_BYTES=700000;
 
 const bytes=x=>new TextEncoder().encode(JSON.stringify(x)).length;
+function comprobanteValido(v){return typeof v==='string'&&v.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v);}
 const objeto=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const normal=x=>String(x).trim().toLocaleLowerCase('es');
 function exigir(ok,msg){if(!ok)throw Error(msg);}
@@ -2641,7 +2846,7 @@ function preparar(parsed){
  for(const k of ['productos','clientes','pedidos'])validarRegistros(d[k],k);
  for(const p of d.productos){exigir(typeof p.nombre==='string'&&typeof p.categoria==='string'&&Number.isFinite(p.precio)&&p.precio>=0,'Producto inválido: '+p.id);if(p.imagenProducto)exigir(typeof p.imagenProducto==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.imagenProducto),'Imagen inválida: '+p.id);}
  for(const c of d.clientes)exigir(typeof c.nombre==='string'&&typeof c.cedula==='string','Cliente inválido: '+c.id);
- for(const p of d.pedidos)exigir(Number.isFinite(p.total)&&Array.isArray(p.items)&&p.items.every(i=>objeto(i)&&typeof i.nombre==='string'&&Number.isFinite(i.precio)&&Number.isFinite(i.cantidad)),'Pedido inválido: '+p.id);
+ for(const p of d.pedidos){exigir(Number.isFinite(p.total)&&Array.isArray(p.items)&&p.items.every(i=>objeto(i)&&typeof i.nombre==='string'&&Number.isFinite(i.precio)&&Number.isFinite(i.cantidad)),'Pedido inválido: '+p.id);if(Object.hasOwn(p,'comprobanteTransferencia'))exigir(p.formaPago==='Transferencia bancaria'&&comprobanteValido(p.comprobanteTransferencia),'Comprobante inválido: '+p.id);}
  exigir(d.categorias===undefined||(Array.isArray(d.categorias)&&d.categorias.every(c=>typeof c==='string'&&c.trim()&&normal(c)!=='todas')),'Categorías inválidas');
  exigir(d.storeName===undefined||typeof d.storeName==='string','Nombre de local inválido');
  exigir(d.storeLogo===undefined||typeof d.storeLogo==='string','Logo inválido');
@@ -2685,6 +2890,7 @@ function revisarDatos(d){
  exigir(!d.storeLogo||/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(d.storeLogo),'Formato de logo no válido');
  exigir(d.storePrintLogo===undefined||typeof d.storePrintLogo==='string'&&(!d.storePrintLogo||/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(d.storePrintLogo)),'Formato de logo de impresión no válido');
  for(const p of d.productos) if(p.imagenProducto) exigir(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.imagenProducto),'Imagen no válida');
+ for(const p of d.pedidos)if(Object.hasOwn(p,'comprobanteTransferencia'))exigir(p.formaPago==='Transferencia bancaria'&&comprobanteValido(p.comprobanteTransferencia),'Comprobante inválido: '+p.id);
  return d;
 }
 function reconstruir(ds){
@@ -2890,6 +3096,40 @@ async function leerTicketPropio(id){
  exigir(auth.currentUser?.uid===u.uid&&cliente?.id===pedido.clienteId,'Cliente no disponible o sesión finalizada');
  return {pedido,cliente};
 }
+// Lectura del detalle en servidor: mismos permisos que el historial existente.
+async function leerDetallePedido(id){
+ const {f,raiz,auth}=servicios||{},uid=auth?.currentUser?.uid;exigir(uid,'Sesión inválida');
+ const u=uid===ADMIN?null:await perfilTicketsEmpleado();
+ const snap=await f.getDocFromServer(f.doc(raiz,'pedidos',idDoc(id))),pedido=snap.data()?.dato;
+ exigir(auth.currentUser?.uid===uid&&pedido?.id===id&&(uid===ADMIN||pedidoEnAlcance(u,pedido)),'Pedido no disponible');
+ const cli=await f.getDocFromServer(f.doc(raiz,'clientes',idDoc(pedido.clienteId))),cliente=cli.data()?.dato;
+ exigir(auth.currentUser?.uid===uid,'Sesión finalizada');
+ return {pedido,cliente:cliente?.id===pedido.clienteId?cliente:null};
+}
+// Adjuntar una sola vez, atómicamente con la revisión global. No se alteran ni pagos ni despacho.
+async function adjuntarComprobanteTransaccion(f,fs,raiz,ref,u,imagen,vigente){
+ exigir(comprobanteValido(imagen),'Imagen inválida');
+ for(let intento=0;intento<4;intento++){
+  exigir(vigente(),'Sesión inválida');let revisionLeida=null;
+  try{return await f.runTransaction(fs,async t=>{
+   const meta=await t.get(raiz),actual=await t.get(ref),p=actual.data()?.dato;
+   exigir(vigente()&&meta.exists()&&meta.data().tipo==='produccion_v1'&&Number.isSafeInteger(meta.data().revision)&&p&&pedidoEnAlcance(u,p),'Pedido no disponible');
+   exigir(p.formaPago==='Transferencia bancaria','El pedido no corresponde a transferencia');
+   if(Object.hasOwn(p,'comprobanteTransferencia')){exigir(p.comprobanteTransferencia===imagen,'El pedido ya tiene un comprobante.');return p;}
+   revisionLeida=meta.data().revision;
+   t.update(ref,{'dato.comprobanteTransferencia':imagen});
+   t.update(raiz,{revision:revisionLeida+1,ultimaColeccion:'pedidos',ultimoId:ref.id});
+   return {...p,comprobanteTransferencia:imagen};
+  });}catch(e){
+   if(e.code!=='permission-denied'||revisionLeida===null||intento===3||!vigente())throw e;
+   const m=await f.getDocFromServer(raiz);if(!vigente()||!m.exists()||m.data().tipo!=='produccion_v1'||!Number.isSafeInteger(m.data().revision)||m.data().revision<=revisionLeida)throw e;
+  }
+ }
+}
+async function guardarComprobantePedido(id,imagen){
+ const u=await perfilTicketsEmpleado(),{f,fs,raiz,auth}=servicios;
+ return adjuntarComprobanteTransaccion(f,fs,raiz,f.doc(raiz,'pedidos',idDoc(id)),u,imagen,()=>servicios?.auth===auth&&auth.currentUser?.uid===u.uid);
+}
 // Reintento acotado de altas ante una revisión concurrente confirmada.
 // No se relajan las reglas ni se genera otro ID; los demás errores se propagan.
 async function altaEmpleadoConReintento(f,fs,raiz,ref,k,dato,vigente){
@@ -2981,7 +3221,7 @@ async function crearCuentaEmpleado(correo,clave,existente=false){
  }
 }
 async function salir(){revision=null;documentosActuales=null;baseEmpleado=null;metaEmpleado=null;if(servicios)await servicios.b.signOut(servicios.auth);}
-window.calidadCloud={entrar,guardar,salir,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,leerMisPedidos,leerTicketPropio,escucharSucursal,guardarDespachoSucursal,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
+window.calidadCloud={entrar,guardar,salir,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,leerMisPedidos,leerTicketPropio,leerDetallePedido,guardarComprobantePedido,escucharSucursal,guardarDespachoSucursal,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
 })();
 
 </script>
