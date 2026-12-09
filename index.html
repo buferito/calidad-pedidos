@@ -565,6 +565,20 @@
                 .historial-tabla td:last-child:not(.historial-vacio) { background:var(--surface); }
             }
         }
+        /* Iconos exclusivos del módulo Estado de pedidos. */
+        @media screen {
+            #tbl-estado-pedidos th:nth-child(6), #tbl-estado-pedidos th:nth-child(7) { width:66px; text-align:center; }
+            #tbl-estado-pedidos .despacho-celda-icono { text-align:center; vertical-align:middle; padding:6px; border-bottom:1px solid var(--border); }
+            #sub-estado-pedidos .despacho-leyenda { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:10px 0; font-size:.8rem; color:var(--text-muted); }
+            #sub-estado-pedidos .despacho-leyenda > span { display:inline-flex; align-items:center; gap:5px; }
+            #sub-estado-pedidos .despacho-leyenda .historial-estado-icono, #sub-estado-pedidos .despacho-leyenda .despacho-accion { width:24px; height:24px; min-width:24px; }
+            #sub-estado-pedidos .despacho-leyenda svg { width:16px; height:16px; }
+            #sub-estado-pedidos .despacho-accion { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; vertical-align:middle; border-radius:6px; }
+            #sub-estado-pedidos .despacho-accion svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+            #sub-estado-pedidos button.despacho-accion:disabled { opacity:.45; cursor:not-allowed; }
+            #sub-estado-pedidos button.despacho-accion:focus-visible { outline:2px solid var(--pos-blue-header); outline-offset:2px; }
+            #sub-estado-pedidos .despacho-sin-fecha { background:#e4e9ef; color:#465569; }
+        }
 </style>
 </head>
 <body>
@@ -757,6 +771,7 @@
                             </div>
                             <p id="estado-sincronizacion" role="status" style="color:var(--text-muted);font-size:.85rem;">Conectando sincronización automática…</p>
                             <p style="color:var(--text-muted);font-size:.9rem;">La fecha y hora son informativas. El pedido permanece pendiente hasta confirmar su despacho, incluso si ya pasó la hora de entrega. Los pedidos sin estado registrado aparecen como pendientes.</p>
+                            <div id="estado-leyenda-iconos" class="despacho-leyenda" aria-label="Significado de los iconos"></div>
                             <div style="overflow-x:auto;"><table id="tbl-estado-pedidos" style="min-width:760px;"><thead><tr style="background:var(--pos-blue-header);color:white;text-align:left;"><th style="padding:8px">N° Pedido</th><th>Cliente</th><th>Productos</th><th>Sucursal</th><th>Entrega prevista</th><th>Estado</th><th>Acción</th></tr></thead><tbody></tbody></table></div>
                         </div>
                     </div>
@@ -2330,6 +2345,23 @@
         function estadoDespacho(pedido) {
             return pedido.estadoDespacho === 'Despachado' ? 'Despachado' : 'Pendiente';
         }
+        // Misma simbología de fechas que el historial, sin cambiar el estado almacenado.
+        function iconoEstadoModuloDespacho(pedido,hoy) {
+            if(estadoVisualHistorial(pedido,hoy)==='sin-fecha')return '<span class="historial-estado-icono despacho-sin-fecha" role="img" title="Pendiente · sin fecha de retiro" aria-label="Pendiente · sin fecha de retiro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>';
+            return iconoEstadoHistorial(pedido,hoy);
+        }
+        function iconoAccionDespacho(estado) {
+            return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(estado==='Pendiente'?'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/>':'<path d="M3 10a9 9 0 1 1 2.5 8M3 4v6h6"/>')+'</svg>';
+        }
+        function renderLeyendaDespacho(hoy,filas) {
+            const leyenda=$l('estado-leyenda-iconos');
+            const muestra=(clase,fecha)=>iconoEstadoModuloDespacho({estadoDespacho:clase,fechaEntrega:fecha},hoy).replace(/ role="img" title="[^"]*" aria-label="[^"]*"/,' aria-hidden="true"');
+            const estado=(icono,texto)=>'<span>'+icono+escLocal(texto)+'</span>';
+            leyenda.innerHTML=estado(muestra('Despachado',hoy),'Despachado')+estado(muestra('Pendiente',hoy),'Entrega hoy')+estado(muestra('Pendiente','9999-12-31'),'Entrega futura')+estado(muestra('Pendiente','2000-01-01'),'Vencido')+
+                (filas.some(p=>estadoVisualHistorial(p,hoy)==='sin-fecha')?estado(muestra('Pendiente',''),'Sin fecha'):'' )+
+                estado('<span class="despacho-accion btn-success" aria-hidden="true">'+iconoAccionDespacho('Pendiente')+'</span>','Marcar despachado')+
+                estado('<span class="despacho-accion btn-secondary" aria-hidden="true">'+iconoAccionDespacho('Despachado')+'</span>','Volver a pendiente');
+        }
         function renderEstadoPedidos() {
             const tbody = document.querySelector('#tbl-estado-pedidos tbody');
             tbody.replaceChildren();
@@ -2337,25 +2369,27 @@
             const pendientes = pedidos.filter(p => estadoDespacho(p) === 'Pendiente').length;
             $l('estado-pendientes-count').textContent = pendientes;
             $l('estado-despachados-count').textContent = pedidos.length - pendientes;
-            if (!sesionAdministrador&&!puedeSucursal()) return;
+            if (!sesionAdministrador&&!puedeSucursal()) {$l('estado-leyenda-iconos').replaceChildren();return;}
             const filtro = $l('estado-filtro').value;
             const q = nombreNormal($l('estado-buscar').value);
             const filas = pedidos.filter(p => {
                 const cliente = clientePedidoVisible(p.clienteId);
                 return (filtro === 'Todos' || estadoDespacho(p) === filtro) && nombreNormal(p.id+' '+(cliente?.nombre||'')+' '+(cliente?.cedula||'')).includes(q);
             }).sort((a,b) => (a.fechaEntrega || '9999').localeCompare(b.fechaEntrega || '9999') || a.id.localeCompare(b.id));
+            const hoy=fechaCaja(new Date());renderLeyendaDespacho(hoy,filas);
             for (const p of filas) {
                 const tr = tbody.insertRow();
                 const cliente = clientePedidoVisible(p.clienteId);
                 const estado = estadoDespacho(p);
                 const entrega = p.fechaEntrega ? p.fechaEntrega.replace('T',' ') : 'Sin fecha definida';
-                for (const valor of [p.id,cliente?.nombre||'Cliente no disponible',p.items.map(i=>i.cantidad+' × '+i.nombre).join(', '),p.sucursal||'—',entrega,estado]) {
+                for (const valor of [p.id,cliente?.nombre||'Cliente no disponible',p.items.map(i=>i.cantidad+' × '+i.nombre).join(', '),p.sucursal||'—',entrega]) {
                     const td = tr.insertCell();td.textContent=valor;td.style.cssText='padding:10px 8px;border-bottom:1px solid var(--border);overflow-wrap:anywhere;';
-                    if(valor===estado){td.style.color=estado==='Despachado'?'var(--success)':'var(--warning)';td.style.fontWeight='bold';}
                 }
-                const td = tr.insertCell();td.style.padding='8px';
-                const boton = document.createElement('button');boton.type='button';boton.className=estado==='Pendiente'?'btn-success':'btn-secondary';boton.style.padding='9px';
-                boton.textContent=estado==='Pendiente'?'Marcar despachado':'Volver a pendiente';
+                const celdaEstado=tr.insertCell();celdaEstado.className='despacho-celda-icono';celdaEstado.innerHTML=iconoEstadoModuloDespacho(p,hoy);
+                const td = tr.insertCell();td.className='despacho-celda-icono';
+                const boton = document.createElement('button');boton.type='button';boton.className='despacho-accion '+(estado==='Pendiente'?'btn-success':'btn-secondary');
+                const accion=estado==='Pendiente'?'Marcar despachado':'Volver a pendiente';
+                boton.innerHTML=iconoAccionDespacho(estado);boton.title=accion;boton.setAttribute('aria-label',accion+' '+p.id);
                 boton.disabled=!sesionAdministrador&&!sucursalConfirmada;boton.onclick=()=>cambiarEstadoDespacho(p.id,estado==='Pendiente'?'Despachado':'Pendiente');td.append(boton);
             }
             if (!filas.length) {const td=tbody.insertRow().insertCell();td.colSpan=7;td.style.padding='15px';td.textContent='No hay pedidos con este filtro.';}
