@@ -786,22 +786,23 @@
                                 <button class="btn-secondary" style="padding:11px" onclick="actualizarCierreCaja()">Actualizar desde Firestore</button>
                             </div>
                             <p id="caja-aviso" role="status" style="color:var(--text-muted)"></p>
-                            <p>Solo valores electrónicos registrados. No se requiere arqueo de efectivo. Los abonos se incluyen una sola vez en el medio de pago correspondiente.</p>
+                            <p>Los cobros en efectivo se muestran únicamente como información: se contabilizan en otro sistema de caja y no se suman al total electrónico. Los abonos se incluyen una sola vez en su medio de pago.</p>
                             <div class="kpi-grid">
-                                <div class="kpi-card"><div>Total vendido (período)</div><div id="caja-ventas" class="kpi-value">—</div></div>
+                                <div class="kpi-card"><div>Valor de pedidos (período)</div><div id="caja-ventas" class="kpi-value">—</div></div>
                                 <div class="kpi-card"><div>Transferencias cobradas</div><div id="caja-transfer" class="kpi-value" style="color:var(--success)">—</div></div>
                                 <div class="kpi-card"><div>De una cobrado</div><div id="caja-deuna" class="kpi-value" style="color:var(--success)">—</div></div>
                                 <div class="kpi-card"><div>Total electrónico cobrado</div><div id="caja-electronico" class="kpi-value" style="color:var(--success)">—</div></div>
+                                <div class="kpi-card"><div>Efectivo recibido (informativo)</div><div id="caja-efectivo" class="kpi-value" style="color:var(--pos-blue-header)">—</div></div>
                                 <div class="kpi-card"><div>Saldo por cobrar (período)</div><div id="caja-saldo" class="kpi-value" style="color:var(--warning)">—</div></div>
                                 <div class="kpi-card"><div>Saldo por cobrar acumulado (todos los pedidos)</div><div id="caja-acumulado" class="kpi-value" style="color:var(--warning)">—</div></div>
                             </div>
                             <h3>Resumen por forma de pago</h3>
                             <div style="overflow-x:auto"><table id="tbl-caja-resumen" style="min-width:450px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Medio</th><th>Pedidos</th><th>Vendido</th><th>Cobrado</th><th>Por cobrar</th></tr></thead><tbody></tbody></table></div>
                             <h3>Desglose por usuario (período seleccionado)</h3>
-                            <p style="font-size:.9rem;color:var(--text-muted)">Pedidos receptados por cada usuario, incluidos los del administrador. Los importes corresponden al cierre general; no se requieren cierres individuales.</p>
-                            <div style="overflow-x:auto"><table id="tbl-caja-usuarios" style="min-width:880px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Usuario</th><th>Pedidos</th><th>Vendido</th><th>Transferencias cobradas</th><th>De una cobrado</th><th>Total electrónico</th><th>Por cobrar</th><th>Otros cobros</th><th>Por revisar (pedidos)</th></tr></thead><tbody></tbody></table></div>
+                            <p style="font-size:.9rem;color:var(--text-muted)">Pedidos receptados por cada usuario, incluidos los del administrador. Los importes corresponden al cierre general; no se requieren cierres individuales. El valor de los pedidos y los saldos incluyen todos los medios; el efectivo recibido no integra el total electrónico.</p>
+                            <div style="overflow-x:auto"><table id="tbl-caja-usuarios" style="min-width:1000px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Usuario</th><th>Pedidos</th><th>Vendido</th><th>Transferencias cobradas</th><th>De una cobrado</th><th>Total electrónico</th><th>Por cobrar</th><th>Efectivo (informativo)</th><th>Otros cobros</th><th>Por revisar (pedidos)</th></tr></thead><tbody></tbody></table></div>
                             <h3>Desglose por sucursal de retiro (período seleccionado)</h3>
-                            <div style="overflow-x:auto"><table id="tbl-caja-sucursales" style="min-width:750px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Sucursal</th><th>Pedidos</th><th>Vendido</th><th>Transferencias cobradas</th><th>De una cobrado</th><th>Total electrónico</th><th>Por cobrar</th><th>Otros cobros</th><th>Por revisar (pedidos)</th></tr></thead><tbody></tbody></table></div>
+                            <div style="overflow-x:auto"><table id="tbl-caja-sucursales" style="min-width:900px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Sucursal</th><th>Pedidos</th><th>Vendido</th><th>Transferencias cobradas</th><th>De una cobrado</th><th>Total electrónico</th><th>Por cobrar</th><th>Efectivo (informativo)</th><th>Otros cobros</th><th>Por revisar (pedidos)</th></tr></thead><tbody></tbody></table></div>
                             <h3>Detalle del período</h3>
                             <div style="overflow-x:auto"><table id="tbl-caja-detalle" style="min-width:650px"><thead><tr style="background:var(--pos-blue-header);color:white"><th>Pedido</th><th>Cliente</th><th>Fecha registro</th><th>Medio</th><th>Total</th><th>Cobrado</th><th>Saldo</th></tr></thead><tbody></tbody></table></div>
                             <h3>Saldos pendientes de todos los pedidos</h3>
@@ -1037,7 +1038,7 @@
                     <label>Forma de pago:</label>
                     <select id="chk-forma-pago" onchange="actualizarCampoComprobante()">
                         <option value="Transferencia bancaria">Transferencia</option>
-                        <option value="Pagos de una">De una</option>
+                        <option value="Pagos de una">De una</option><option value="Efectivo">Efectivo</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -1054,6 +1055,7 @@
                 </div>
             </div>
 
+            <p id="chk-efectivo-aviso" class="hidden" style="font-size:.85rem;color:var(--text-muted)">Efectivo: registro informativo. El cobro se contabiliza en el otro sistema de caja.</p>
             <div id="chk-comprobante-grupo" class="form-group" style="margin-bottom:10px">
                 <label for="chk-comprobante">Comprobante de transferencia (opcional)</label>
                 <input id="chk-comprobante" type="file" accept="image/jpeg,image/png,image/webp" onchange="seleccionarComprobanteCheckout()">
@@ -1110,7 +1112,7 @@
                 <div style="overflow-x:auto"><table class="editar-pedido-tabla"><thead><tr><th>Producto</th><th>Cant.</th><th>Precio U.</th><th>Subtotal</th><th>Quitar</th></tr></thead><tbody id="editar-pedido-items"></tbody></table></div>
                 <div class="form-group" style="margin-top:12px"><label for="editar-pedido-producto">Agregar producto del catálogo</label><div style="display:flex;gap:8px"><select id="editar-pedido-producto" style="flex:1;min-width:0"></select><button type="button" class="btn-secondary" onclick="agregarItemEdicionPedido()">+ Agregar</button></div></div>
                 <div class="form-row">
-                    <div class="form-group"><label for="editar-pedido-forma">Forma de pago</label><select id="editar-pedido-forma"><option value="">No registrada</option><option value="Transferencia bancaria">Transferencia</option><option value="Pagos de una">De una</option></select></div>
+                    <div class="form-group"><label for="editar-pedido-forma">Forma de pago</label><select id="editar-pedido-forma"><option value="">No registrada</option><option value="Transferencia bancaria">Transferencia</option><option value="Pagos de una">De una</option><option value="Efectivo">Efectivo</option></select></div>
                     <div class="form-group"><label for="editar-pedido-pagado">Monto realmente cobrado ($)</label><input id="editar-pedido-pagado" type="number" min="0" step="0.01" inputmode="decimal" oninput="actualizarTotalEdicionPedido()"></div>
                 </div>
                 <p id="editar-pedido-total" style="font-weight:bold;color:var(--success)" aria-live="polite"></p>
@@ -1856,7 +1858,7 @@
                 alert("El total del pedido no es válido.");
                 return;
             }
-            if (!["Transferencia bancaria", "Pagos de una"].includes(formaPago) || !["Pagado", "Abono"].includes(estadoPago)) {
+            if (!["Transferencia bancaria", "Pagos de una", "Efectivo"].includes(formaPago) || !["Pagado", "Abono"].includes(estadoPago)) {
                 alert("Seleccione una forma y modalidad de pago válidas.");
                 return;
             }
@@ -1934,7 +1936,7 @@
         function mostrarComprobante(el,dato){el.classList.toggle('hidden',!comprobanteValido(dato));if(comprobanteValido(dato))el.src=dato;else el.removeAttribute('src');}
         let comprobanteCheckout='',versionComprobanteCheckout=0,preparandoComprobanteCheckout=false;
         function limpiarComprobanteCheckout(){versionComprobanteCheckout++;preparandoComprobanteCheckout=false;comprobanteCheckout='';$l('chk-comprobante').value='';mostrarComprobante($l('chk-comprobante-preview'),'');$l('chk-comprobante-quitar').classList.add('hidden');$l('chk-comprobante-estado').textContent='Opcional. Revise que los datos de la imagen sean legibles.';}
-        function actualizarCampoComprobante(){const visible=$l('chk-forma-pago').value==='Transferencia bancaria';$l('chk-comprobante-grupo').classList.toggle('hidden',!visible);if(!visible)limpiarComprobanteCheckout();}
+        function actualizarCampoComprobante(){const forma=$l('chk-forma-pago').value,visible=forma==='Transferencia bancaria';$l('chk-efectivo-aviso').classList.toggle('hidden',forma!=='Efectivo');$l('chk-comprobante-grupo').classList.toggle('hidden',!visible);if(!visible)limpiarComprobanteCheckout();}
         async function seleccionarComprobanteCheckout(){
             const campo=$l('chk-comprobante'),archivo=campo.files[0],v=++versionComprobanteCheckout,sesion=versionSesion;
             comprobanteCheckout='';mostrarComprobante($l('chk-comprobante-preview'),'');$l('chk-comprobante-quitar').classList.toggle('hidden',!archivo);
@@ -2098,7 +2100,7 @@
             const strFEntrega = pedido.fechaEntrega ? new Date(pedido.fechaEntrega).toLocaleString('es-EC', { hourCycle: 'h23' }) : "No definida";
 
             // Los pedidos anteriores conservan su información original; no se altera la base local.
-            const pagoNuevo = pedido.formaPago === "Transferencia bancaria" || pedido.formaPago === "Pagos de una";
+            const pagoNuevo = pedido.formaPago === "Transferencia bancaria" || pedido.formaPago === "Pagos de una" || pedido.formaPago === "Efectivo";
             const nombreFormaPago = valor => valor === "Transferencia bancaria" ? "Transferencia" : valor === "Pagos de una" ? "De una" : valor;
             const textoPago = pagoNuevo
                 ? `${nombreFormaPago(pedido.formaPago)} - ${pedido.estadoPago === 'Abono' ? 'Abono' : 'Pago completo'}`
@@ -2432,7 +2434,7 @@
             const cent = n => typeof n==='number' && Number.isFinite(n) && n>=0 && Number.isSafeInteger(Math.round(n*100)) ? Math.round(n*100) : null;
             const total=cent(p.total);
             let medio=p.formaPago || p.estadoPago;
-            medio=medio==='Transferencia bancaria'||medio==='Transferencia'?'Transferencia':medio==='Pagos de una'||medio==='De una'?'De una':'Otro / no identificado';
+            medio=medio==='Transferencia bancaria'||medio==='Transferencia'?'Transferencia':medio==='Pagos de una'||medio==='De una'?'De una':medio==='Efectivo'?'Efectivo':'Otro / no identificado';
             let cobrado=cent(p.montoPagado), saldo=cent(p.saldoPendiente);
             if (total===null) return {medio,total,cobrado:null,saldo:null,valido:false};
             if (cobrado===null && !Object.hasOwn(p,'montoPagado')) {
@@ -2447,7 +2449,7 @@
         function calcularCierreCaja(pedidos,fecha,todos=false) {
             const filas=pedidos.map(p=>({p,fecha:fechaCaja(p.fechaRegistro)||(/^\d{4}-\d{2}-\d{2}$/.test(p.fechaPedido||'')?p.fechaPedido:''),...datosPagoCaja(p)}));
             const periodo=filas.filter(f=>todos||f.fecha===fecha);
-            const grupos=['Transferencia','De una','Otro / no identificado'].map(medio=>({medio,cantidad:0,total:0,cobrado:0,saldo:0,invalidos:0}));
+            const grupos=['Transferencia','De una','Otro / no identificado','Efectivo'].map(medio=>({medio,cantidad:0,total:0,cobrado:0,saldo:0,invalidos:0}));
             for(const f of periodo){const g=grupos.find(g=>g.medio===f.medio);g.cantidad++;g.total+=f.total??0;if(f.valido){g.cobrado+=f.cobrado;g.saldo+=f.saldo;}else g.invalidos++;}
             return {periodo,grupos,total:grupos.reduce((n,g)=>n+g.total,0),electronico:grupos[0].cobrado+grupos[1].cobrado,saldo:grupos.reduce((n,g)=>n+g.saldo,0),acumulado:filas.reduce((n,f)=>n+(f.saldo??0),0),pendientes:filas.filter(f=>f.valido&&f.saldo>0),invalidos:filas.filter(f=>!f.valido).length,sinFecha:filas.filter(f=>!f.fecha).length};
         }
@@ -2459,19 +2461,19 @@
                 const historico = typeof p.usuarioPedido === 'string' ? p.usuarioPedido.trim() : '';
                 const clave = id ? JSON.stringify(['id',id]) : JSON.stringify(['sin-id',historico]);
                 const nombre = id === 'admin' ? 'Administrador' : (usuarios.find(u=>u.id===id)?.usuario || historico || (id ? 'Usuario '+id : 'Sin usuario registrado'));
-                if (!grupos.has(clave)) grupos.set(clave,{nombre: nombre+(!id&&historico?' (sin ID)':''),id,cantidad:0,total:0,transfer:0,deuna:0,otros:0,saldo:0,invalidos:0});
+                if (!grupos.has(clave)) grupos.set(clave,{nombre: nombre+(!id&&historico?' (sin ID)':''),id,cantidad:0,total:0,transfer:0,deuna:0,efectivo:0,otros:0,saldo:0,invalidos:0});
                 const g=grupos.get(clave);
                 g.cantidad++;g.total+=f.total??0;
-                if(f.valido){g.saldo+=f.saldo;g[f.medio==='Transferencia'?'transfer':f.medio==='De una'?'deuna':'otros']+=f.cobrado;}else g.invalidos++;
+                if(f.valido){g.saldo+=f.saldo;g[f.medio==='Transferencia'?'transfer':f.medio==='De una'?'deuna':f.medio==='Efectivo'?'efectivo':'otros']+=f.cobrado;}else g.invalidos++;
             }
             return [...grupos.values()].sort((a,b)=>(a.id==='admin'?-1:0)-(b.id==='admin'?-1:0)||a.nombre.localeCompare(b.nombre,'es')||a.id.localeCompare(b.id));
         }
         function desgloseSucursalesCaja(periodo){
-            const grupos=new Map();for(const f of periodo){const nombre=f.p.sucursal||'No registrada';if(!grupos.has(nombre))grupos.set(nombre,{nombre,cantidad:0,total:0,transfer:0,deuna:0,otros:0,saldo:0,invalidos:0});const g=grupos.get(nombre);g.cantidad++;g.total+=f.total??0;if(f.valido){g.saldo+=f.saldo;g[f.medio==='Transferencia'?'transfer':f.medio==='De una'?'deuna':'otros']+=f.cobrado;}else g.invalidos++;}return [...grupos.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+            const grupos=new Map();for(const f of periodo){const nombre=f.p.sucursal||'No registrada';if(!grupos.has(nombre))grupos.set(nombre,{nombre,cantidad:0,total:0,transfer:0,deuna:0,efectivo:0,otros:0,saldo:0,invalidos:0});const g=grupos.get(nombre);g.cantidad++;g.total+=f.total??0;if(f.valido){g.saldo+=f.saldo;g[f.medio==='Transferencia'?'transfer':f.medio==='De una'?'deuna':f.medio==='Efectivo'?'efectivo':'otros']+=f.cobrado;}else g.invalidos++;}return [...grupos.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
         }
         const dineroCaja=n=>n===null?'Por revisar':'$'+(n/100).toFixed(2);
         function limpiarCierreCaja(){
-            for(const k of ['ventas','transfer','deuna','electronico','saldo','acumulado'])$l('caja-'+k).textContent='—';
+            for(const k of ['ventas','transfer','deuna','electronico','efectivo','saldo','acumulado'])$l('caja-'+k).textContent='—';
             for(const k of ['resumen','detalle','saldos','usuarios','sucursales'])document.querySelector('#tbl-caja-'+k+' tbody').replaceChildren();
             $l('caja-aviso').textContent='';
         }
@@ -2486,18 +2488,18 @@
             if(r.sinFecha)advertencias.push(r.sinFecha+' pedido(s) sin fecha; consulte Todos los pedidos.');
             if(r.grupos[2].cantidad)advertencias.push('Otros medios se muestran separados y no se suman al cobro electrónico.');
             $l('caja-aviso').textContent=(cajaLectura||'Datos de la sesión; actualice desde Firestore.')+' '+advertencias.join(' ');
-            for(const [k,n] of Object.entries({ventas:r.total,transfer:r.grupos[0].cobrado,deuna:r.grupos[1].cobrado,electronico:r.electronico,saldo:r.saldo,acumulado:r.acumulado}))$l('caja-'+k).textContent=dineroCaja(n);
+            for(const [k,n] of Object.entries({ventas:r.total,transfer:r.grupos[0].cobrado,deuna:r.grupos[1].cobrado,electronico:r.electronico,efectivo:r.grupos[3].cobrado,saldo:r.saldo,acumulado:r.acumulado}))$l('caja-'+k).textContent=dineroCaja(n);
             const cliente=p=>db.clientes.find(c=>c.id===p.clienteId)?.nombre||'Cliente no disponible';
             const tabla=(k,filas,columnas)=>{const t=document.querySelector('#tbl-caja-'+k+' tbody');t.replaceChildren();for(const fila of filas){const tr=t.insertRow();for(const v of fila){const td=tr.insertCell();td.textContent=v;td.style.cssText='padding:9px 6px;border-bottom:1px solid var(--border);overflow-wrap:anywhere;';}}if(!filas.length){const td=t.insertRow().insertCell();td.colSpan=columnas;td.textContent='Sin registros.';td.style.padding='10px';}};
-            tabla('resumen',r.grupos.map(g=>[g.medio,g.cantidad,dineroCaja(g.total),dineroCaja(g.cobrado),dineroCaja(g.saldo)]),5);
+            tabla('resumen',r.grupos.map(g=>[g.medio==='Efectivo'?'Efectivo (informativo)':g.medio,g.cantidad,dineroCaja(g.total),dineroCaja(g.cobrado),dineroCaja(g.saldo)]),5);
             const usuarios=desgloseUsuariosCaja(r.periodo,listaUsuarios());
-            const filaUsuario=g=>[g.nombre,g.cantidad,dineroCaja(g.total),dineroCaja(g.transfer),dineroCaja(g.deuna),dineroCaja(g.transfer+g.deuna),dineroCaja(g.saldo),dineroCaja(g.otros),g.invalidos];
-            const suma={nombre:'TOTAL GENERAL',cantidad:0,total:0,transfer:0,deuna:0,otros:0,saldo:0,invalidos:0};
-            for(const g of usuarios)for(const k of ['cantidad','total','transfer','deuna','otros','saldo','invalidos'])suma[k]+=g[k];
-            tabla('usuarios',usuarios.length?[...usuarios.map(filaUsuario),filaUsuario(suma)]:[],9);
+            const filaUsuario=g=>[g.nombre,g.cantidad,dineroCaja(g.total),dineroCaja(g.transfer),dineroCaja(g.deuna),dineroCaja(g.transfer+g.deuna),dineroCaja(g.saldo),dineroCaja(g.efectivo),dineroCaja(g.otros),g.invalidos];
+            const suma={nombre:'TOTAL GENERAL',cantidad:0,total:0,transfer:0,deuna:0,efectivo:0,otros:0,saldo:0,invalidos:0};
+            for(const g of usuarios)for(const k of ['cantidad','total','transfer','deuna','efectivo','otros','saldo','invalidos'])suma[k]+=g[k];
+            tabla('usuarios',usuarios.length?[...usuarios.map(filaUsuario),filaUsuario(suma)]:[],10);
             if(usuarios.length){const total=document.querySelector('#tbl-caja-usuarios tbody tr:last-child');total.style.fontWeight='bold';total.style.background='#edf3fa';}
-            tabla('sucursales',r.periodo.length?[...desgloseSucursalesCaja(r.periodo).map(filaUsuario),filaUsuario(suma)]:[],9);
-            tabla('detalle',r.periodo.map(f=>[f.p.id,cliente(f.p),f.fecha||'Sin fecha',f.medio,dineroCaja(f.total),dineroCaja(f.cobrado),dineroCaja(f.saldo)]),7);
+            tabla('sucursales',r.periodo.length?[...desgloseSucursalesCaja(r.periodo).map(filaUsuario),filaUsuario(suma)]:[],10);
+            tabla('detalle',r.periodo.map(f=>[f.p.id,cliente(f.p),f.fecha||'Sin fecha',f.medio==='Efectivo'?'Efectivo (informativo)':f.medio,dineroCaja(f.total),dineroCaja(f.cobrado),dineroCaja(f.saldo)]),7);
             tabla('saldos',r.pendientes.map(f=>[f.p.id,cliente(f.p),f.p.sucursal||'—',dineroCaja(f.saldo)]),4);
         }
         let cajaLectura='';
@@ -2593,9 +2595,9 @@
             if(!puedeEditarPedido())return;
             const p=db.pedidos.find(x=>x.id===id);if(!p)return;
             cerrarEdicionPedido();
-            const pago=datosPagoCaja(p),forma=p.formaPago|| (pago.medio==='Transferencia'?'Transferencia bancaria':pago.medio==='De una'?'Pagos de una':'');
+            const pago=datosPagoCaja(p),forma=p.formaPago|| (pago.medio==='Transferencia'?'Transferencia bancaria':pago.medio==='De una'?'Pagos de una':pago.medio==='Efectivo'?'Efectivo':'');
             const fecha=fechaRetiroHistorial(p), retiro=fecha.slice(0,16), fechaPedido=typeof p.fechaPedido==='string'?p.fechaPedido:'';
-            edicionPedido={original:structuredClone(p),items:structuredClone(p.items),sesion:versionSesion,formaInicial:['Transferencia bancaria','Pagos de una'].includes(forma)?forma:'',pagadoInicial:pago.valido?(pago.cobrado/100).toFixed(2):'',retiroInicial:retiro,fechaInicial:fechaPedido};
+            edicionPedido={original:structuredClone(p),items:structuredClone(p.items),sesion:versionSesion,formaInicial:['Transferencia bancaria','Pagos de una','Efectivo'].includes(forma)?forma:'',pagadoInicial:pago.valido?(pago.cobrado/100).toFixed(2):'',retiroInicial:retiro,fechaInicial:fechaPedido};
             $l('editar-pedido-identidad').textContent=p.id+' · Receptado por: '+(p.usuarioPedido||'No registrado')+' · '+estadoDespacho(p);
             const clientes=$l('editar-pedido-cliente');for(const c of db.clientes)clientes.add(new Option(c.nombre+' ('+c.cedula+')',c.id));if(!db.clientes.some(c=>c.id===p.clienteId))clientes.add(new Option('Cliente original no disponible',p.clienteId));clientes.value=p.clienteId;
             const suc=$l('editar-pedido-sucursal');suc.replaceChildren(...SUCURSALES_LOCAL.map(s=>new Option(s,s)));if(!SUCURSALES_LOCAL.includes(p.sucursal))suc.add(new Option(p.sucursal||'No registrada',p.sucursal||''));suc.value=p.sucursal||'';
@@ -2644,7 +2646,7 @@
             if(itemsCambiaron){if(total===null)throw Error('Ingrese productos con cantidades enteras positivas y precios válidos.');nuevo.items=structuredClone(e.items);nuevo.total=total/100;}
             if(pagoCambia||(itemsCambiaron&&nuevo.total!==p.total)){
                 const t=centavosEdicion(nuevo.total),c=campos.pagado.trim()===''?null:centavosEdicion(Number(campos.pagado));
-                if(!['Transferencia bancaria','Pagos de una'].includes(campos.forma))throw Error('Seleccione una forma de pago.');
+                if(!['Transferencia bancaria','Pagos de una','Efectivo'].includes(campos.forma))throw Error('Seleccione una forma de pago.');
                 if(p.comprobanteTransferencia&&campos.forma!=='Transferencia bancaria')throw Error('No puede cambiar la forma de pago de un pedido con comprobante.');
                 if(t===null||c===null||c>t||(c===0&&t>0))throw Error('El monto cobrado debe ser positivo y no superar el total (excepto pedidos de $0).');
                 Object.assign(nuevo,{formaPago:campos.forma,estadoPago:c===t?'Pagado':'Abono',abono:c===t?0:c/100,montoPagado:c/100,saldoPendiente:(t-c)/100});
@@ -3423,7 +3425,7 @@ async function editarPedidoAdmin(original,nuevo){
  }
  if(cambios.some(k=>['total','formaPago','estadoPago','abono','montoPagado','saldoPendiente'].includes(k))){
   const t=cent(nuevo.total),c=cent(nuevo.montoPagado),s=cent(nuevo.saldoPendiente),a=cent(nuevo.abono);
-  exigir(['Transferencia bancaria','Pagos de una'].includes(nuevo.formaPago)&&t!==null&&c!==null&&s!==null&&c+s===t&&((nuevo.estadoPago==='Pagado'&&s===0&&a===0)||(nuevo.estadoPago==='Abono'&&c>0&&s>0&&a===c)),'Importes de pago incoherentes');
+  exigir(['Transferencia bancaria','Pagos de una','Efectivo'].includes(nuevo.formaPago)&&t!==null&&c!==null&&s!==null&&c+s===t&&((nuevo.estadoPago==='Pagado'&&s===0&&a===0)||(nuevo.estadoPago==='Abono'&&c>0&&s>0&&a===c)),'Importes de pago incoherentes');
  }
  const esperada=revision,ref=f.doc(raiz,'pedidos',anterior.id),contenido={...anterior.contenido,dato:structuredClone(nuevo)};
  try{await f.runTransaction(fs,async t=>{
