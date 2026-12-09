@@ -494,7 +494,7 @@
                 display:table; width:100%; max-width:none; table-layout:fixed;
                 border-collapse:collapse; font-size:.85rem;
             }
-            .page #tbl-historial { min-width:916px; }
+            .page #tbl-historial { min-width:868px; }
             .page #tbl-mis-tickets { min-width:820px; }
             .historial-tabla th {
                 background:var(--pos-blue-header); color:#fff; text-align:left;
@@ -508,7 +508,7 @@
             .historial-tabla th:nth-child(2) { width:118px; }
             .historial-tabla th:nth-child(4) { width:100px; }
             .historial-tabla th:nth-child(6) { width:80px; }
-            #tbl-historial th:nth-child(8) { width:248px; text-align:center; }
+            #tbl-historial th:nth-child(8) { width:200px; text-align:center; }
             #tbl-mis-tickets th:nth-child(8) { width:152px; text-align:center; }
             .historial-tabla td:nth-child(1) { color:var(--pos-blue-header); font-weight:bold; font-variant-numeric:tabular-nums; }
             .historial-tabla td:nth-child(5) { color:var(--text-muted); font-size:.8rem; }
@@ -553,8 +553,7 @@
             #modal-detalle-pedido input[type=file], #chk-comprobante { width:100%; min-width:0; font:inherit; }
             @media (max-width:700px) {
                 .historial-acciones button { flex-basis:40px; width:40px; height:44px; }
-                #tbl-historial th:nth-child(8) { width:144px; }
-                #tbl-historial .historial-acciones { flex-wrap:wrap; }
+                #tbl-historial th:nth-child(8) { width:184px; }
                 #tbl-mis-tickets th:nth-child(8) { width:140px; }
             }
             .historial-tabla td.historial-vacio { text-align:left; color:var(--text-muted); font-weight:normal; padding:12px; }
@@ -953,14 +952,16 @@
                             <button class="btn-primary" onclick="limpiarFormularioCliente()" style="padding: 8px 15px;">+ Nuevo Cliente</button>
                         </div>
 
+                        <h3 id="cli-edicion-titulo" class="hidden" style="color:var(--pos-blue-header);margin:0 0 12px" aria-live="polite">Editar cliente</h3>
                         <div class="form-row">
                             <input type="hidden" id="cli-id">
-                            <div class="form-group"><label>Cédula/RUC</label><input type="text" id="cli-cedula"></div>
+                            <div class="form-group"><label for="cli-cedula">Cédula (10 dígitos)</label><input type="text" id="cli-cedula" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Ingrese exactamente 10 dígitos" oninput="limitarCedulaCliente(this)" onpaste="pegarCedulaCliente(event,this)" required></div>
                             <div class="form-group"><label>Nombres / Razón Social</label><input type="text" id="cli-nombre"></div>
                             <div class="form-group"><label>Dirección</label><input type="text" id="cli-direccion"></div>
                             <div class="form-group"><label>Teléfono</label><input type="text" id="cli-telefono"></div>
                         </div>
-                        <button class="btn-primary" onclick="guardarCliente()">Guardar Cliente</button>
+                        <button id="cli-guardar" class="btn-primary" onclick="guardarCliente()">Guardar Cliente</button>
+                        <button type="button" id="cli-cancelar" class="btn-secondary hidden" style="padding:8px" onclick="limpiarFormularioCliente()">Cancelar edición</button>
 
                         <h3 style="margin-top: 20px;">Directorio</h3>
                         <table id="tbl-clientes">
@@ -986,7 +987,7 @@
         <div class="modal-content acceso-amplio" role="dialog" aria-modal="true" aria-labelledby="cliente-pedido-titulo">
             <h3 id="cliente-pedido-titulo" style="color:var(--pos-blue-header);margin-top:0">Nuevo cliente</h3>
             <form onsubmit="event.preventDefault();guardarClienteDesdePedido();">
-                <div class="form-group"><label for="pedido-cli-cedula">Cédula/RUC</label><input type="text" id="pedido-cli-cedula" required></div>
+                <div class="form-group"><label for="pedido-cli-cedula">Cédula (10 dígitos)</label><input type="text" id="pedido-cli-cedula" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Ingrese exactamente 10 dígitos" oninput="limitarCedulaCliente(this)" onpaste="pegarCedulaCliente(event,this)" required></div>
                 <div class="form-group"><label for="pedido-cli-nombre">Nombres / Razón Social</label><input type="text" id="pedido-cli-nombre" required></div>
                 <div class="form-group"><label for="pedido-cli-direccion">Dirección</label><input type="text" id="pedido-cli-direccion"></div>
                 <div class="form-group"><label for="pedido-cli-telefono">Teléfono</label><input type="text" id="pedido-cli-telefono"></div>
@@ -1382,7 +1383,7 @@
             if(!forzar&&carrito.length&&!confirm('Hay un pedido sin guardar. ¿Cerrar sesión y descartarlo?'))return;
             detenerSincronizacionPedidos();
             detenerSucursal();
-            limpiarComprobanteCheckout();cerrarDetallePedido();cerrarEdicionPedido();
+            limpiarComprobanteCheckout();cerrarDetallePedido();cerrarEdicionPedido();limpiarFormularioCliente();
             cerrarMisTickets();
             $l('print-area').replaceChildren();
             versionSesion++;sesionAdministrador=false;usuarioActual=null;restablecerPedidoGrafico();
@@ -1420,7 +1421,7 @@
         function abrirClienteDesdePedido(){
             if(!puedeCrearClienteDesdePedido())return;
             const modal=$l('modal-cliente-pedido');
-            modal.querySelector('form').reset();
+            modal.querySelector('form').reset();$l('pedido-cli-cedula').setCustomValidity('');
             // Aprovechar el texto de búsqueda sin asignar datos a otro cliente.
             const q=$l('pedido-buscar-cliente').value.trim();
             if(/^\d+$/.test(q))$l('pedido-cli-cedula').value=q;
@@ -1438,7 +1439,8 @@
             if(!puedeCrearClienteDesdePedido()||$l('modal-cliente-pedido').classList.contains('hidden'))return;
             const cedula=$l('pedido-cli-cedula').value.trim(),nombre=$l('pedido-cli-nombre').value.trim();
             const direccion=$l('pedido-cli-direccion').value.trim(),telefono=$l('pedido-cli-telefono').value.trim();
-            if(!cedula||!nombre){alert('Cédula y Nombre son obligatorios.');return;}
+            if(!cedulaValidaCliente(cedula)){alert('La cédula debe contener exactamente 10 dígitos numéricos.');$l('pedido-cli-cedula').focus();return;}
+            if(!nombre){alert('El nombre es obligatorio.');return;}
             // El directorio y la impresión originales interpolan texto en HTML; no admitir etiquetas en este nuevo formulario.
             if([cedula,nombre,direccion,telefono].some(v=>/[<>]/.test(v))){alert('Los datos del cliente no deben contener los caracteres < o >.');return;}
             if(db.clientes.some(c=>nombreNormal(c.cedula)===nombreNormal(cedula))){alert('Ya existe un cliente con esa cédula/RUC. Selecciónelo en Pedidos.');$l('pedido-cli-cedula').focus();return;}
@@ -2535,7 +2537,6 @@
                         <td class="historial-estado">${iconoEstadoHistorial(p,hoy)}</td>
                         <td><div class="historial-acciones">
                             <button type="button" class="btn-primary" onclick="imprimirFactura('${p.id}', 'ticket')" title="Imprimir ticket / Guardar PDF" aria-label="Imprimir ticket / Guardar PDF">🖨️</button>
-                            <button type="button" class="btn-primary historial-orden" onclick="imprimirFactura('${p.id}', 'normal')" title="Imprimir orden de pedido" aria-label="Imprimir orden de pedido">📝</button>
                             <button type="button" class="historial-detalle" onclick="abrirDetallePedido('${p.id}')" title="Ver detalle del pedido" aria-label="Ver detalle del pedido">🔎</button>
                             <button type="button" class="historial-editar" onclick="abrirEdicionPedido('${p.id}')" title="Editar pedido" aria-label="Editar pedido">✏️</button>
                             <button type="button" class="btn-danger" onclick="eliminarPedido('${p.id}')" title="Eliminar definitivamente este pedido" aria-label="Eliminar definitivamente este pedido">🗑️</button>
@@ -2860,39 +2861,62 @@
                     <td>${escLocal(c.telefono)}</td>
                     <td>${escLocal(c.direccion)}</td>
                     <td style="text-align: right;">
-                        <button class="btn-secondary ${sesionAdministrador?'':'hidden'}" style="padding: 4px 8px; font-size:0.8rem;" onclick="editarCliente('${c.id}')">✏️</button>
+                        <button class="btn-secondary ${sesionAdministrador?'':'hidden'}" style="padding: 4px 8px; font-size:0.8rem;" onclick="editarCliente('${c.id}')" title="Editar cliente" aria-label="Editar cliente">✏️ Editar</button>
                         ${sesionAdministrador && c.id !== "1" ? `<button class="btn-danger" style="padding: 4px 8px; font-size:0.8rem;" onclick="eliminarCliente('${c.id}')">🗑️</button>` : ''}
                     </td>
                 </tr>
             `).join('');
         }
 
-        async function guardarCliente() {
-            if (!puedeModulo("clientes")) return;
-            const id = document.getElementById("cli-id").value;
-            if(id&&!sesionAdministrador)return alert("Solo el administrador edita clientes.");
-            const ced = document.getElementById("cli-cedula").value;
-            const nom = document.getElementById("cli-nombre").value;
-            const dir = document.getElementById("cli-direccion").value;
-            const tel = document.getElementById("cli-telefono").value;
-
-            if(!nom || !ced) { alert("Cédula y Nombre son obligatorios."); return; }
-            if(!sesionAdministrador && db.clientes.some(c=>nombreNormal(c.cedula)===nombreNormal(ced)))return alert("Ya existe un cliente con esa cédula/RUC.");
-
-            if(id&&!db.clientes.some(c=>c.id===id))return alert('El cliente ya no existe.');
-            const clientes=id?db.clientes.map(c=>c.id===id?{...c,cedula:ced,nombre:nom,direccion:dir,telefono:tel}:c):[...db.clientes,{id:idNubeNumerico(db.clientes),cedula:ced,nombre:nom,direccion:dir,telefono:tel}];
-            if(!await guardarCandidato({...db,clientes}))return;
-            renderizarTodo(); limpiarFormularioCliente();
+        // Validación de cédula exclusivamente en los formularios de clientes.
+        function cedulaValidaCliente(v){return typeof v==='string'&&/^[0-9]{10}$/.test(v);}
+        function limitarCedulaCliente(campo){
+            // No convertir ni recortar un número largo en otro identificador válido.
+            const limpio=campo.value.replace(/[^0-9]/g,'');
+            if(limpio.length<=10)campo.value=limpio;
+            campo.setCustomValidity(cedulaValidaCliente(campo.value)?'':'Ingrese exactamente 10 dígitos numéricos.');
         }
-
+        function pegarCedulaCliente(event,campo){
+            const texto=event.clipboardData?.getData('text')??'';
+            const resultado=campo.value.slice(0,campo.selectionStart)+texto+campo.value.slice(campo.selectionEnd);
+            if(!/^[0-9]{0,10}$/.test(resultado)){event.preventDefault();alert('Pegue únicamente números, sin superar los 10 dígitos.');}
+        }
+        let clienteEdicionOriginal=null;
+        async function guardarCliente() {
+            if (!puedeModulo('clientes')||guardandoNube||escrituraBloqueada) return;
+            const id=$l('cli-id').value;
+            if(id&&(!sesionAdministrador||!window.calidadCloud?.esAdmin()))return alert('Solo el administrador edita clientes.');
+            const ced=$l('cli-cedula').value,nom=$l('cli-nombre').value.trim(),dir=$l('cli-direccion').value,tel=$l('cli-telefono').value;
+            if(!cedulaValidaCliente(ced)){alert('La cédula debe contener exactamente 10 dígitos numéricos.');$l('cli-cedula').focus();return;}
+            if(!nom){alert('El nombre es obligatorio.');return;}
+            if([nom,dir,tel].some(v=>/[<>]/.test(v)))return alert('Los datos del cliente no deben contener los caracteres < o >.');
+            const actual=id?db.clientes.find(c=>c.id===id):null;
+            if(id&&(!actual||clienteEdicionOriginal?.id!==id))return alert('El cliente ya no está disponible para editar.');
+            if((!actual||actual.cedula!==ced)&&db.clientes.some(c=>c.id!==id&&c.cedula===ced))return alert('Ya existe un cliente con esa cédula.');
+            if(id){
+                const original=clienteEdicionOriginal,nuevo={...original,cedula:ced,nombre:nom,direccion:dir,telefono:tel};
+                if(JSON.stringify(actual)!==JSON.stringify(original))return alert('El cliente cambió. Abra nuevamente su edición.');
+                if(JSON.stringify(original)===JSON.stringify(nuevo)){limpiarFormularioCliente();return;}
+                guardandoNube=true;$l('nube-ocupada').classList.remove('hidden');
+                try{
+                    const actualizado=await window.calidadCloud.editarClienteAdmin(original,nuevo);
+                    db={...db,clientes:db.clientes.map(c=>c.id===id?actualizado:c)};
+                }catch(e){console.error(e);if(e.transaccionIniciada)escrituraBloqueada=true;alert('No se confirmó la edición del cliente: '+e.message+(escrituraBloqueada?'\nVuelva a ingresar y verifique antes de repetir.':''));return;}
+                finally{guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
+            }else{
+                const clientes=[...db.clientes,{id:idNubeNumerico(db.clientes),cedula:ced,nombre:nom,direccion:dir,telefono:tel}];
+                if(!await guardarCandidato({...db,clientes}))return;
+            }
+            renderizarTodo();renderizarHistorial();actualizarVistaPedido();limpiarFormularioCliente();
+        }
         function editarCliente(id) {
-            if (!sesionAdministrador) return;
-            const c = db.clientes.find(x => x.id === id);
-            document.getElementById("cli-id").value = c.id;
-            document.getElementById("cli-cedula").value = c.cedula;
-            document.getElementById("cli-nombre").value = c.nombre;
-            document.getElementById("cli-direccion").value = c.direccion;
-            document.getElementById("cli-telefono").value = c.telefono;
+            if(!sesionAdministrador||!window.calidadCloud?.esAdmin()||guardandoNube||escrituraBloqueada||$l('tab-clientes').classList.contains('hidden'))return;
+            const c=db.clientes.find(x=>x.id===id);if(!c)return;
+            clienteEdicionOriginal=structuredClone(c);
+            for(const k of ['id','cedula','nombre','direccion','telefono'])$l('cli-'+k).value=c[k]??'';
+            $l('cli-cedula').setCustomValidity('');
+            $l('cli-edicion-titulo').classList.remove('hidden');$l('cli-cancelar').classList.remove('hidden');$l('cli-guardar').textContent='Guardar cambios';
+            $l('cli-edicion-titulo').scrollIntoView({block:'start'});$l('cli-cedula').focus();$l('cli-cedula').select();
         }
 
         async function eliminarCliente(id) {
@@ -2911,6 +2935,7 @@
             document.getElementById("cli-nombre").value = "";
             document.getElementById("cli-direccion").value = "";
             document.getElementById("cli-telefono").value = "";
+            clienteEdicionOriginal=null;$l('cli-cedula').setCustomValidity('');$l('cli-edicion-titulo').classList.add('hidden');$l('cli-cancelar').classList.add('hidden');$l('cli-guardar').textContent='Guardar Cliente';
         }
 
         // ======= USUARIOS, RESPALDO Y CONFIGURACIÓN LOCAL =======
@@ -3377,6 +3402,33 @@ async function editarPedidoAdmin(original,nuevo){
  return structuredClone(contenido.dato);
 }
 
+// Corregir exclusivamente el cliente seleccionado, sin reempaquetar pedidos ni otros clientes.
+async function editarClienteAdmin(original,nuevo){
+ const {f,fs,raiz,auth}=servicios||{};
+ exigir(auth?.currentUser?.uid===ADMIN&&revision!==null&&documentosActuales!==null,'Administrador no autenticado');
+ exigir(objeto(original)&&objeto(nuevo)&&original.id===nuevo.id,'Identificador de cliente inválido');
+ const campos=['cedula','nombre','direccion','telefono'];
+ const cambios=[...new Set([...Object.keys(original),...Object.keys(nuevo)])].filter(k=>canon(original[k])!==canon(nuevo[k]));
+ exigir(cambios.every(k=>campos.includes(k)),'Solo se permite corregir los datos del cliente');
+ exigir(typeof nuevo.cedula==='string'&&/^[0-9]{10}$/.test(nuevo.cedula),'Cédula de 10 dígitos requerida');
+ exigir(typeof nuevo.nombre==='string'&&nuevo.nombre.trim()&&['nombre','direccion','telefono'].every(k=>typeof nuevo[k]==='string'&&!/[<>]/.test(nuevo[k])),'Datos de cliente inválidos');
+ const anterior=documentosActuales.find(d=>d.coleccion==='clientes'&&d.id===idDoc(original.id));
+ exigir(anterior&&canon(anterior.contenido.dato)===canon(original),'El cliente cambió. Vuelva a ingresar.');
+ if(original.cedula!==nuevo.cedula)exigir(!documentosActuales.some(d=>d.coleccion==='clientes'&&d!==anterior&&d.contenido.dato.cedula===nuevo.cedula),'Ya existe un cliente con esa cédula');
+ if(!cambios.length)return structuredClone(original);
+ revisarValor(nuevo);const contenido={...anterior.contenido,dato:structuredClone(nuevo)};
+ exigir(bytes(contenido)<=MAX_DOC_BYTES,'Cliente demasiado grande');
+ const esperada=revision,ref=f.doc(raiz,'clientes',anterior.id);
+ try{await f.runTransaction(fs,async t=>{
+  const meta=await t.get(raiz),actual=await t.get(ref);
+  exigir(auth.currentUser?.uid===ADMIN&&meta.exists()&&meta.data().tipo==='produccion_v1'&&meta.data().revision===esperada,'Datos modificados por otra sesión. Vuelva a ingresar.');
+  exigir(actual.exists()&&canon(actual.data())===canon(anterior.contenido),'Cliente modificado por otra sesión. Vuelva a ingresar.');
+  t.update(ref,{dato:contenido.dato});t.update(raiz,{revision:esperada+1});
+ });}catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
+ revision=esperada+1;documentosActuales=documentosActuales.map(d=>d===anterior?{...d,contenido}:d);
+ return structuredClone(contenido.dato);
+}
+
 // Actualizar exclusivamente el estado de un pedido, preservando su orden y demás campos.
 async function guardarEstadoDespacho(id,estado){
  const {f,fs,raiz,auth}=servicios||{};
@@ -3433,7 +3485,7 @@ async function crearCuentaEmpleado(correo,clave,existente=false){
  }
 }
 async function salir(){revision=null;documentosActuales=null;baseEmpleado=null;metaEmpleado=null;if(servicios)await servicios.b.signOut(servicios.auth);}
-window.calidadCloud={entrar,guardar,salir,editarPedidoAdmin,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,leerMisPedidos,leerTicketPropio,leerDetallePedido,guardarComprobantePedido,escucharSucursal,guardarDespachoSucursal,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
+window.calidadCloud={entrar,guardar,salir,editarPedidoAdmin,editarClienteAdmin,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,leerMisPedidos,leerTicketPropio,leerDetallePedido,guardarComprobantePedido,escucharSucursal,guardarDespachoSucursal,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
 })();
 
 </script>
