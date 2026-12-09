@@ -955,7 +955,7 @@
                         <h3 id="cli-edicion-titulo" class="hidden" style="color:var(--pos-blue-header);margin:0 0 12px" aria-live="polite">Editar cliente</h3>
                         <div class="form-row">
                             <input type="hidden" id="cli-id">
-                            <div class="form-group"><label for="cli-cedula">Cédula (10 dígitos)</label><input type="text" id="cli-cedula" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Ingrese exactamente 10 dígitos" oninput="limitarCedulaCliente(this)" onpaste="pegarCedulaCliente(event,this)" required></div>
+                            <div class="form-group"><label for="cli-cedula">Cédula / RUC (10 o 13 dígitos)</label><input type="text" id="cli-cedula" inputmode="numeric" pattern="(?:[0-9]{10}|[0-9]{13})" title="Ingrese 10 dígitos para cédula o 13 para RUC" oninput="limitarCedulaCliente(this)" onpaste="pegarCedulaCliente(event,this)" required></div>
                             <div class="form-group"><label>Nombres / Razón Social</label><input type="text" id="cli-nombre"></div>
                             <div class="form-group"><label>Dirección</label><input type="text" id="cli-direccion"></div>
                             <div class="form-group"><label>Teléfono</label><input type="text" id="cli-telefono"></div>
@@ -987,7 +987,7 @@
         <div class="modal-content acceso-amplio" role="dialog" aria-modal="true" aria-labelledby="cliente-pedido-titulo">
             <h3 id="cliente-pedido-titulo" style="color:var(--pos-blue-header);margin-top:0">Nuevo cliente</h3>
             <form onsubmit="event.preventDefault();guardarClienteDesdePedido();">
-                <div class="form-group"><label for="pedido-cli-cedula">Cédula (10 dígitos)</label><input type="text" id="pedido-cli-cedula" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Ingrese exactamente 10 dígitos" oninput="limitarCedulaCliente(this)" onpaste="pegarCedulaCliente(event,this)" required></div>
+                <div class="form-group"><label for="pedido-cli-cedula">Cédula / RUC (10 o 13 dígitos)</label><input type="text" id="pedido-cli-cedula" inputmode="numeric" pattern="(?:[0-9]{10}|[0-9]{13})" title="Ingrese 10 dígitos para cédula o 13 para RUC" oninput="limitarCedulaCliente(this)" onpaste="pegarCedulaCliente(event,this)" required></div>
                 <div class="form-group"><label for="pedido-cli-nombre">Nombres / Razón Social</label><input type="text" id="pedido-cli-nombre" required></div>
                 <div class="form-group"><label for="pedido-cli-direccion">Dirección</label><input type="text" id="pedido-cli-direccion"></div>
                 <div class="form-group"><label for="pedido-cli-telefono">Teléfono</label><input type="text" id="pedido-cli-telefono"></div>
@@ -1439,7 +1439,7 @@
             if(!puedeCrearClienteDesdePedido()||$l('modal-cliente-pedido').classList.contains('hidden'))return;
             const cedula=$l('pedido-cli-cedula').value.trim(),nombre=$l('pedido-cli-nombre').value.trim();
             const direccion=$l('pedido-cli-direccion').value.trim(),telefono=$l('pedido-cli-telefono').value.trim();
-            if(!cedulaValidaCliente(cedula)){alert('La cédula debe contener exactamente 10 dígitos numéricos.');$l('pedido-cli-cedula').focus();return;}
+            if(!cedulaValidaCliente(cedula)){alert('Ingrese únicamente números: 10 dígitos para cédula o 13 para RUC.');$l('pedido-cli-cedula').focus();return;}
             if(!nombre){alert('El nombre es obligatorio.');return;}
             // El directorio y la impresión originales interpolan texto en HTML; no admitir etiquetas en este nuevo formulario.
             if([cedula,nombre,direccion,telefono].some(v=>/[<>]/.test(v))){alert('Los datos del cliente no deben contener los caracteres < o >.');return;}
@@ -2869,17 +2869,17 @@
         }
 
         // Validación de cédula exclusivamente en los formularios de clientes.
-        function cedulaValidaCliente(v){return typeof v==='string'&&/^[0-9]{10}$/.test(v);}
+        function cedulaValidaCliente(v){return typeof v==='string'&&/^(?:[0-9]{10}|[0-9]{13})$/.test(v);}
         function limitarCedulaCliente(campo){
             // No convertir ni recortar un número largo en otro identificador válido.
             const limpio=campo.value.replace(/[^0-9]/g,'');
-            if(limpio.length<=10)campo.value=limpio;
-            campo.setCustomValidity(cedulaValidaCliente(campo.value)?'':'Ingrese exactamente 10 dígitos numéricos.');
+            campo.value=limpio;
+            campo.setCustomValidity(cedulaValidaCliente(campo.value)?'':'Ingrese 10 dígitos para cédula o 13 para RUC.');
         }
         function pegarCedulaCliente(event,campo){
             const texto=event.clipboardData?.getData('text')??'';
             const resultado=campo.value.slice(0,campo.selectionStart)+texto+campo.value.slice(campo.selectionEnd);
-            if(!/^[0-9]{0,10}$/.test(resultado)){event.preventDefault();alert('Pegue únicamente números, sin superar los 10 dígitos.');}
+            if(!/^[0-9]{0,13}$/.test(resultado)){event.preventDefault();alert('Pegue únicamente números, sin superar los 13 dígitos.');}
         }
         let clienteEdicionOriginal=null;
         async function guardarCliente() {
@@ -2887,7 +2887,7 @@
             const id=$l('cli-id').value;
             if(id&&(!sesionAdministrador||!window.calidadCloud?.esAdmin()))return alert('Solo el administrador edita clientes.');
             const ced=$l('cli-cedula').value,nom=$l('cli-nombre').value.trim(),dir=$l('cli-direccion').value,tel=$l('cli-telefono').value;
-            if(!cedulaValidaCliente(ced)){alert('La cédula debe contener exactamente 10 dígitos numéricos.');$l('cli-cedula').focus();return;}
+            if(!cedulaValidaCliente(ced)){alert('Ingrese únicamente números: 10 dígitos para cédula o 13 para RUC.');$l('cli-cedula').focus();return;}
             if(!nom){alert('El nombre es obligatorio.');return;}
             if([nom,dir,tel].some(v=>/[<>]/.test(v)))return alert('Los datos del cliente no deben contener los caracteres < o >.');
             const actual=id?db.clientes.find(c=>c.id===id):null;
@@ -3410,7 +3410,7 @@ async function editarClienteAdmin(original,nuevo){
  const campos=['cedula','nombre','direccion','telefono'];
  const cambios=[...new Set([...Object.keys(original),...Object.keys(nuevo)])].filter(k=>canon(original[k])!==canon(nuevo[k]));
  exigir(cambios.every(k=>campos.includes(k)),'Solo se permite corregir los datos del cliente');
- exigir(typeof nuevo.cedula==='string'&&/^[0-9]{10}$/.test(nuevo.cedula),'Cédula de 10 dígitos requerida');
+ exigir(typeof nuevo.cedula==='string'&&/^(?:[0-9]{10}|[0-9]{13})$/.test(nuevo.cedula),'Cédula de 10 dígitos o RUC de 13 dígitos requerido');
  exigir(typeof nuevo.nombre==='string'&&nuevo.nombre.trim()&&['nombre','direccion','telefono'].every(k=>typeof nuevo[k]==='string'&&!/[<>]/.test(nuevo[k])),'Datos de cliente inválidos');
  const anterior=documentosActuales.find(d=>d.coleccion==='clientes'&&d.id===idDoc(original.id));
  exigir(anterior&&canon(anterior.contenido.dato)===canon(original),'El cliente cambió. Vuelva a ingresar.');
