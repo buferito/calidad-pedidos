@@ -1197,7 +1197,7 @@
         let teclandoCantidad = false; 
 
         // Inicialización
-        document.addEventListener("DOMContentLoaded", () => {abrirAdministrador();});
+        document.addEventListener("DOMContentLoaded", restaurarSesionInicial);
 
         function renderizarTodo() {
             renderizarSelects();
@@ -1378,6 +1378,33 @@
             $l('modal-clave').classList.remove('hidden');$l('login-usuario').focus();
         }
         function cerrarModalClave(){if(sesionAdministrador||usuarioActual)$l('modal-clave').classList.add('hidden');}
+        function activarSesionLocal(datos){
+            db=datos;
+            sesionAdministrador=window.calidadCloud.esAdmin();usuarioActual=sesionAdministrador?null:db.usuarios[0];escrituraBloqueada=false;versionSesion++;
+            renderizarTodo();renderizarHistorial();limpiarFormularioProducto();limpiarFormularioCliente();
+            cerrarModalClave();$l('aplicativo').style.visibility='';mostrarInicioModulos();estadoNube('');
+            if(sesionAdministrador) iniciarSincronizacionPedidos();else if(puedeSucursal()) iniciarEscuchaSucursal();
+        }
+        async function restaurarSesionInicial(){
+            if(autenticando||sesionAdministrador||usuarioActual)return;
+            autenticando=true;$l('nube-ingresar').disabled=true;
+            $l('aplicativo').style.visibility='hidden';$l('modal-clave').classList.remove('hidden');
+            $l('aviso-login').textContent='Comprobando sesión…';estadoNube('');
+            const controles=[$l('login-usuario').parentElement,$l('input-clave-admin').parentElement,$l('nube-ingresar')];
+            controles.forEach(el=>el.classList.add('hidden'));
+            try{
+                const datos=await window.calidadCloud.restaurarSesion(estadoNube);
+                if(datos)activarSesionLocal(datos);else abrirAdministrador();
+            }catch(e){
+                detenerSincronizacionPedidos();detenerSucursal();sesionAdministrador=false;usuarioActual=null;vaciarDbNube();
+                // No abrir datos sin verificar. Si es un fallo temporal, conservar la sesión para otra recarga.
+                if(!window.calidadCloud?.errorTemporalSesion(e))try{await window.calidadCloud?.salir();}catch(err){console.error(err);}
+                abrirAdministrador();estadoNube('No se pudo recuperar la sesión: '+e.message+' Recargue para reintentar o ingrese nuevamente.');
+            }finally{
+                autenticando=false;controles.forEach(el=>el.classList.remove('hidden'));$l('nube-ingresar').disabled=false;
+                if(!sesionAdministrador&&!usuarioActual)$l('login-usuario').focus();
+            }
+        }
         async function verificarClaveAdmin() {
             if(autenticando||sesionAdministrador||usuarioActual)return;autenticando=true;$l('nube-ingresar').disabled=true;
             try {
@@ -1385,11 +1412,7 @@
                 if(!correo||!clave){alert('Ingrese correo y contraseña.');return;}
                 const archivo=undefined;$l('input-clave-admin').value='';
                 estadoNube('Autenticando y consultando Firestore…');
-                db=await window.calidadCloud.entrar(correo,clave,archivo,estadoNube);
-                sesionAdministrador=window.calidadCloud.esAdmin();usuarioActual=sesionAdministrador?null:db.usuarios[0];escrituraBloqueada=false;versionSesion++;
-                renderizarTodo();renderizarHistorial();limpiarFormularioProducto();limpiarFormularioCliente();
-                cerrarModalClave();$l('aplicativo').style.visibility='';mostrarInicioModulos();estadoNube('');
-                if(sesionAdministrador) iniciarSincronizacionPedidos();else if(puedeSucursal()) iniciarEscuchaSucursal();
+                activarSesionLocal(await window.calidadCloud.entrar(correo,clave,archivo,estadoNube));
             }catch(e){sesionAdministrador=false;usuarioActual=null;vaciarDbNube();try{await window.calidadCloud?.salir();}catch(_){} estadoNube('Error: '+e.message);alert('No se pudo iniciar sesión: '+e.message);}
             finally{autenticando=false;$l('nube-ingresar').disabled=false;}
         }
@@ -1412,7 +1435,9 @@
             if(urlVistaProducto){URL.revokeObjectURL(urlVistaProducto);urlVistaProducto="";}
             mostrarImagenProducto($l("prod-imagen-preview"), ""); $l("prod-imagen-quitar").classList.add("hidden");
             $l('aplicativo').style.visibility='hidden';vaciarDbNube();renderizarTodo();renderizarHistorial();renderEstadoPedidos();$l('estado-filtro').value='Pendiente';$l('estado-buscar').value='';limpiarCierreCaja();cajaLectura='';$l('caja-fecha').value='';$l('caja-periodo').value='dia';
-            try{await window.calidadCloud.salir();}catch(e){console.error(e);estadoNube('Error al cerrar sesión. Recargue la página.');}
+            autenticando=true;
+            try{await window.calidadCloud.salir();estadoNube('');}catch(e){console.error(e);estadoNube('No se confirmó el cierre de sesión. Ingrese nuevamente para cambiar de cuenta; no deje el equipo desatendido.');}
+            finally{autenticando=false;}
             abrirAdministrador();
         }
         function abrirModuloAdmin(sub){
@@ -3153,7 +3178,7 @@ async function iniciar(){
  if(servicios)return servicios;
  if(!iniciando)iniciando=(async()=>{
   const [a,b,f]=await Promise.all([import(sdk+'firebase-app.js'),import(sdk+'firebase-auth.js'),import(sdk+'firebase-firestore.js')]);
-  const app=a.initializeApp(config,'calidad-produccion-v1'),auth=b.getAuth(app);await b.setPersistence(auth,b.inMemoryPersistence);
+  const app=a.initializeApp(config,'calidad-produccion-v1'),auth=b.initializeAuth(app,{persistence:b.browserSessionPersistence});await auth.authStateReady();
   const fs=f.getFirestore(app),raiz=f.doc(fs,...RUTA);
   servicios={a,b,f,auth,fs,raiz};return servicios;
  })().catch(e=>{iniciando=null;throw e;});
@@ -3257,6 +3282,24 @@ async function persistir(ds,esperada){
   });
  }catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
  revision=siguiente;documentosActuales=ds;
+}
+// Recuperar solo una sesión real de Firebase y consultar nuevamente los permisos y datos del servidor.
+function conflictoLecturaSesion(e){return ['La base cambió durante la lectura. Vuelva a ingresar.','Datos cambiaron; vuelva a ingresar.'].includes(e?.message);}
+function errorTemporalSesion(e){return ['auth/network-request-failed','unavailable','deadline-exceeded','aborted'].includes(e?.code)||conflictoLecturaSesion(e);}
+async function restaurarSesion(estado){
+ const {auth}=await iniciar();
+ const usuario=auth.currentUser;if(!usuario)return null;
+ revision=null;documentosActuales=null;baseEmpleado=null;metaEmpleado=null;
+ estado('Verificando sesión y permisos en Firestore…');
+ await usuario.getIdToken(true);
+ exigir(auth.currentUser?.uid===usuario.uid,'La sesión cambió.');
+ for(let intento=0;intento<3;intento++){
+  try{
+   const d=usuario.uid===ADMIN?await leerServidor():await leerEmpleado(usuario.uid);
+   exigir(d,'No existe una copia de producción. Contacte al administrador.');
+   exigir(auth.currentUser?.uid===usuario.uid,'La sesión cambió.');return d;
+  }catch(e){if(!conflictoLecturaSesion(e)||intento===2)throw e;}
+ }
 }
 async function entrar(correo,clave,archivo,estado){
  const {b,auth,f,raiz}=await iniciar();await b.signOut(auth);revision=null;documentosActuales=null;
@@ -3521,7 +3564,7 @@ async function crearCuentaEmpleado(correo,clave,existente=false){
  }
 }
 async function salir(){revision=null;documentosActuales=null;baseEmpleado=null;metaEmpleado=null;if(servicios)await servicios.b.signOut(servicios.auth);}
-window.calidadCloud={entrar,guardar,salir,editarPedidoAdmin,editarClienteAdmin,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,leerMisPedidos,leerTicketPropio,leerDetallePedido,guardarComprobantePedido,escucharSucursal,guardarDespachoSucursal,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
+window.calidadCloud={entrar,restaurarSesion,errorTemporalSesion,guardar,salir,editarPedidoAdmin,editarClienteAdmin,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,leerMisPedidos,leerTicketPropio,leerDetallePedido,guardarComprobantePedido,escucharSucursal,guardarDespachoSucursal,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
 })();
 
 </script>
