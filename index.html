@@ -494,7 +494,7 @@
                 display:table; width:100%; max-width:none; table-layout:fixed;
                 border-collapse:collapse; font-size:.85rem;
             }
-            .page #tbl-historial { min-width:868px; }
+            .page #tbl-historial { min-width:916px; }
             .page #tbl-mis-tickets { min-width:820px; }
             .historial-tabla th {
                 background:var(--pos-blue-header); color:#fff; text-align:left;
@@ -508,7 +508,7 @@
             .historial-tabla th:nth-child(2) { width:118px; }
             .historial-tabla th:nth-child(4) { width:100px; }
             .historial-tabla th:nth-child(6) { width:80px; }
-            #tbl-historial th:nth-child(8) { width:200px; text-align:center; }
+            #tbl-historial th:nth-child(8) { width:248px; text-align:center; }
             #tbl-mis-tickets th:nth-child(8) { width:152px; text-align:center; }
             .historial-tabla td:nth-child(1) { color:var(--pos-blue-header); font-weight:bold; font-variant-numeric:tabular-nums; }
             .historial-tabla td:nth-child(5) { color:var(--text-muted); font-size:.8rem; }
@@ -531,6 +531,13 @@
             }
             .historial-acciones button:focus-visible { outline:2px solid var(--pos-blue-header); outline-offset:2px; }
             .historial-acciones .historial-orden { background:var(--warning); }
+            .historial-acciones .historial-editar { background:#455a64;color:#fff; }
+            #modal-editar-pedido .editar-pedido-tabla { min-width:420px; }
+            #modal-editar-pedido .editar-pedido-tabla th,#modal-editar-pedido .editar-pedido-tabla td { padding:6px;border-bottom:1px solid var(--border);text-align:left;overflow-wrap:anywhere; }
+            #modal-editar-pedido .editar-pedido-tabla input { width:85px;max-width:100%;padding:8px;border:1px solid var(--border);border-radius:5px;font:inherit; }
+            #modal-editar-pedido button { padding:8px 12px;min-height:44px; }
+            #modal-editar-pedido .form-row { grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); }
+            #modal-editar-pedido select,#modal-editar-pedido input { min-width:0;max-width:100%; }
             .historial-acciones .historial-detalle { background:var(--pos-blue-header); color:white; }
             .historial-acciones .historial-adjuntar { background:#2e7d32; color:white; }
             #modal-detalle-pedido .detalle-datos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:10px; margin:12px 0; }
@@ -546,7 +553,8 @@
             #modal-detalle-pedido input[type=file], #chk-comprobante { width:100%; min-width:0; font:inherit; }
             @media (max-width:700px) {
                 .historial-acciones button { flex-basis:40px; width:40px; height:44px; }
-                #tbl-historial th:nth-child(8) { width:184px; }
+                #tbl-historial th:nth-child(8) { width:144px; }
+                #tbl-historial .historial-acciones { flex-wrap:wrap; }
                 #tbl-mis-tickets th:nth-child(8) { width:140px; }
             }
             .historial-tabla td.historial-vacio { text-align:left; color:var(--text-muted); font-weight:normal; padding:12px; }
@@ -1070,6 +1078,31 @@
         </div>
     </div>
 
+    <!-- Edición de pedido exclusivamente administrativa -->
+    <div id="modal-editar-pedido" class="modal-overlay hidden">
+        <div class="modal-content acceso-amplio" role="dialog" aria-modal="true" aria-labelledby="editar-pedido-titulo" style="max-width:850px;width:94%">
+            <h2 id="editar-pedido-titulo" style="margin:0;color:var(--pos-blue-header)">Editar pedido</h2>
+            <p id="editar-pedido-identidad" style="overflow-wrap:anywhere"></p>
+            <form id="editar-pedido-form" onsubmit="event.preventDefault();guardarEdicionPedido()">
+                <div class="form-row">
+                    <div class="form-group"><label for="editar-pedido-cliente">Cliente</label><select id="editar-pedido-cliente" required></select></div>
+                    <div class="form-group"><label for="editar-pedido-sucursal">Sucursal de retiro</label><select id="editar-pedido-sucursal"></select></div>
+                    <div class="form-group"><label for="editar-pedido-fecha">Fecha del pedido</label><input id="editar-pedido-fecha" type="date"></div>
+                    <div class="form-group"><label for="editar-pedido-retiro">Fecha y hora de retiro</label><input id="editar-pedido-retiro" type="datetime-local"></div>
+                </div>
+                <h3 style="color:var(--pos-blue-header);margin:8px 0">Productos</h3>
+                <div style="overflow-x:auto"><table class="editar-pedido-tabla"><thead><tr><th>Producto</th><th>Cant.</th><th>Precio U.</th><th>Subtotal</th><th>Quitar</th></tr></thead><tbody id="editar-pedido-items"></tbody></table></div>
+                <div class="form-group" style="margin-top:12px"><label for="editar-pedido-producto">Agregar producto del catálogo</label><div style="display:flex;gap:8px"><select id="editar-pedido-producto" style="flex:1;min-width:0"></select><button type="button" class="btn-secondary" onclick="agregarItemEdicionPedido()">+ Agregar</button></div></div>
+                <div class="form-row">
+                    <div class="form-group"><label for="editar-pedido-forma">Forma de pago</label><select id="editar-pedido-forma"><option value="">No registrada</option><option value="Transferencia bancaria">Transferencia</option><option value="Pagos de una">De una</option></select></div>
+                    <div class="form-group"><label for="editar-pedido-pagado">Monto realmente cobrado ($)</label><input id="editar-pedido-pagado" type="number" min="0" step="0.01" inputmode="decimal" oninput="actualizarTotalEdicionPedido()"></div>
+                </div>
+                <p id="editar-pedido-total" style="font-weight:bold;color:var(--success)" aria-live="polite"></p>
+                <p id="editar-pedido-aviso" style="font-size:.9rem;color:var(--text-muted)"></p>
+                <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn-secondary" onclick="cerrarEdicionPedido()">Cancelar</button><button type="submit" class="btn-success">Guardar cambios</button></div>
+            </form>
+        </div>
+    </div>
     <!-- Detalle y comprobante: consulta de historial, sin modificar importes. -->
     <div id="modal-detalle-pedido" class="modal-overlay hidden">
         <div class="modal-content acceso-amplio" role="dialog" aria-modal="true" aria-labelledby="detalle-pedido-titulo" style="max-width:760px;width:94%">
@@ -1349,7 +1382,7 @@
             if(!forzar&&carrito.length&&!confirm('Hay un pedido sin guardar. ¿Cerrar sesión y descartarlo?'))return;
             detenerSincronizacionPedidos();
             detenerSucursal();
-            limpiarComprobanteCheckout();cerrarDetallePedido();
+            limpiarComprobanteCheckout();cerrarDetallePedido();cerrarEdicionPedido();
             cerrarMisTickets();
             $l('print-area').replaceChildren();
             versionSesion++;sesionAdministrador=false;usuarioActual=null;restablecerPedidoGrafico();
@@ -1373,6 +1406,7 @@
         }
         function mostrarSubAdmin(sub){
             if(!moduloAdminValido(sub))return;
+            cerrarEdicionPedido();
             document.querySelectorAll('.sub-admin-section').forEach(sec=>sec.classList.add('hidden'));
             $l('sub-'+sub).classList.remove('hidden');
             for(const k of ['dashboard','historial','respaldo','usuarios','estado-pedidos','cierre-caja']){$l('btn-sub-'+k).classList.toggle('btn-primary',k===sub);$l('btn-sub-'+k).classList.toggle('btn-secondary',k!==sub);}
@@ -1964,7 +1998,7 @@
         let misTickets=[], versionMisTickets=0, consultandoMisTickets=false, impresionTicketEnCurso=false;
         function puedeReimprimirPropios(){return !sesionAdministrador&&!!usuarioActual&&puedeModulo('pedidos');}
         function modalMisTicketsVigente(sesion,version){return versionSesion===sesion&&versionMisTickets===version&&puedeReimprimirPropios()&&!$l('tab-mis-tickets').classList.contains('hidden');}
-        function cerrarMisTickets(){cerrarDetallePedido();versionMisTickets++;consultandoMisTickets=false;misTickets=[];$l('tab-mis-tickets').classList.add('hidden');$l('mis-tickets-lista').replaceChildren();$l('mis-tickets-buscar').value='';$l('mis-tickets-estado').textContent='';}
+        function cerrarMisTickets(){cerrarEdicionPedido();cerrarDetallePedido();versionMisTickets++;consultandoMisTickets=false;misTickets=[];$l('tab-mis-tickets').classList.add('hidden');$l('mis-tickets-lista').replaceChildren();$l('mis-tickets-buscar').value='';$l('mis-tickets-estado').textContent='';}
         function abrirMisTickets(){
             if(!puedeReimprimirPropios()||guardandoNube)return;
             cambiarPestana('mis-tickets');
@@ -2503,11 +2537,96 @@
                             <button type="button" class="btn-primary" onclick="imprimirFactura('${p.id}', 'ticket')" title="Imprimir ticket / Guardar PDF" aria-label="Imprimir ticket / Guardar PDF">🖨️</button>
                             <button type="button" class="btn-primary historial-orden" onclick="imprimirFactura('${p.id}', 'normal')" title="Imprimir orden de pedido" aria-label="Imprimir orden de pedido">📝</button>
                             <button type="button" class="historial-detalle" onclick="abrirDetallePedido('${p.id}')" title="Ver detalle del pedido" aria-label="Ver detalle del pedido">🔎</button>
+                            <button type="button" class="historial-editar" onclick="abrirEdicionPedido('${p.id}')" title="Editar pedido" aria-label="Editar pedido">✏️</button>
                             <button type="button" class="btn-danger" onclick="eliminarPedido('${p.id}')" title="Eliminar definitivamente este pedido" aria-label="Eliminar definitivamente este pedido">🗑️</button>
                         </div></td>
                     </tr>
                 `;
             }).join('');
+        }
+
+        // Edición de un pedido existente: independiente del carrito de nuevos pedidos.
+        let edicionPedido=null;
+        function puedeEditarPedido(){
+            return sesionAdministrador&&window.calidadCloud?.esAdmin()&&!guardandoNube&&!escrituraBloqueada&&!$l('tab-administrador').classList.contains('hidden')&&!$l('sub-historial').classList.contains('hidden');
+        }
+        function cerrarEdicionPedido(){
+            if(guardandoNube)return;
+            edicionPedido=null;$l('modal-editar-pedido').classList.add('hidden');$l('editar-pedido-form').reset();$l('editar-pedido-items').replaceChildren();$l('editar-pedido-cliente').replaceChildren();$l('editar-pedido-producto').replaceChildren();$l('editar-pedido-aviso').textContent='';$l('editar-pedido-identidad').textContent='';$l('editar-pedido-total').textContent='';
+        }
+        function abrirEdicionPedido(id){
+            if(!puedeEditarPedido())return;
+            const p=db.pedidos.find(x=>x.id===id);if(!p)return;
+            cerrarEdicionPedido();
+            const pago=datosPagoCaja(p),forma=p.formaPago|| (pago.medio==='Transferencia'?'Transferencia bancaria':pago.medio==='De una'?'Pagos de una':'');
+            const fecha=fechaRetiroHistorial(p), retiro=fecha.slice(0,16), fechaPedido=typeof p.fechaPedido==='string'?p.fechaPedido:'';
+            edicionPedido={original:structuredClone(p),items:structuredClone(p.items),sesion:versionSesion,formaInicial:['Transferencia bancaria','Pagos de una'].includes(forma)?forma:'',pagadoInicial:pago.valido?(pago.cobrado/100).toFixed(2):'',retiroInicial:retiro,fechaInicial:fechaPedido};
+            $l('editar-pedido-identidad').textContent=p.id+' · Receptado por: '+(p.usuarioPedido||'No registrado')+' · '+estadoDespacho(p);
+            const clientes=$l('editar-pedido-cliente');for(const c of db.clientes)clientes.add(new Option(c.nombre+' ('+c.cedula+')',c.id));if(!db.clientes.some(c=>c.id===p.clienteId))clientes.add(new Option('Cliente original no disponible',p.clienteId));clientes.value=p.clienteId;
+            const suc=$l('editar-pedido-sucursal');suc.replaceChildren(...SUCURSALES_LOCAL.map(s=>new Option(s,s)));if(!SUCURSALES_LOCAL.includes(p.sucursal))suc.add(new Option(p.sucursal||'No registrada',p.sucursal||''));suc.value=p.sucursal||'';
+            $l('editar-pedido-fecha').value=fechaPedido;$l('editar-pedido-retiro').value=retiro;edicionPedido.retiroInicial=$l('editar-pedido-retiro').value;edicionPedido.fechaInicial=$l('editar-pedido-fecha').value;
+            $l('editar-pedido-forma').value=edicionPedido.formaInicial;$l('editar-pedido-forma').disabled=!!p.comprobanteTransferencia;
+            $l('editar-pedido-pagado').value=edicionPedido.pagadoInicial;
+            $l('editar-pedido-aviso').textContent=p.comprobanteTransferencia?'Comprobante existente conservado. La forma de pago permanece como transferencia. Revise que el importe corregido coincida con el comprobante.':(!pago.valido?'Pago anterior incompleto: para corregir importes indique la forma y el monto realmente cobrado.':'El monto cobrado no cambia automáticamente al modificar los productos.');
+            const selector=$l('editar-pedido-producto');selector.add(new Option('Seleccione un producto',''));for(const prod of db.productos)selector.add(new Option(prod.nombre+' · $'+prod.precio.toFixed(2),prod.id));
+            renderItemsEdicionPedido();$l('modal-editar-pedido').classList.remove('hidden');$l('editar-pedido-cliente').focus();
+        }
+        function renderItemsEdicionPedido(){
+            if(!edicionPedido)return;const tbody=$l('editar-pedido-items');tbody.replaceChildren();
+            for(const [index,item] of edicionPedido.items.entries()){
+                const tr=tbody.insertRow();tr.insertCell().textContent=item.nombre;
+                for(const [campo,min,step] of [['cantidad','1','1'],['precio','0','0.01']]){
+                    const input=document.createElement('input');input.type='number';input.min=min;input.step=step;input.inputMode=campo==='cantidad'?'numeric':'decimal';input.required=true;input.value=String(item[campo]);input.setAttribute('aria-label',(campo==='cantidad'?'Cantidad':'Precio unitario')+' de '+item.nombre);input.addEventListener('input',()=>{item[campo]=input.valueAsNumber;actualizarTotalEdicionPedido();});tr.insertCell().append(input);
+                }
+                const subtotal=tr.insertCell();subtotal.className='editar-subtotal';
+                const b=document.createElement('button');b.type='button';b.className='btn-danger';b.textContent='✕';b.title='Quitar '+item.nombre;b.setAttribute('aria-label',b.title);b.onclick=()=>{if(!puedeEditarPedido()||!edicionPedido)return;edicionPedido.items.splice(index,1);renderItemsEdicionPedido();};tr.insertCell().append(b);
+            }
+            actualizarTotalEdicionPedido();
+        }
+        function agregarItemEdicionPedido(){
+            if(!puedeEditarPedido()||!edicionPedido)return;const producto=db.productos.find(p=>p.id===$l('editar-pedido-producto').value);if(!producto)return;
+            const previo=edicionPedido.items.find(i=>i.id===producto.id);if(previo){if(!Number.isSafeInteger(previo.cantidad)||!Number.isSafeInteger(previo.cantidad+1))return alert('Revise la cantidad.');previo.cantidad++;}else{const {imagenProducto,...dato}=producto;edicionPedido.items.push({...dato,cantidad:1});}
+            $l('editar-pedido-producto').value='';renderItemsEdicionPedido();
+        }
+        function centavosEdicion(n){const c=Math.round(n*100);return typeof n==='number'&&Number.isFinite(n)&&n>=0&&Number.isSafeInteger(c)&&Math.abs(n*100-c)<0.00001?c:null;}
+        function totalEdicionPedido(items){
+            if(!items.length)return null;let total=0;for(const i of items){const c=centavosEdicion(i.precio);if(c===null||!Number.isSafeInteger(i.cantidad)||i.cantidad<=0)return null;total+=c*i.cantidad;if(!Number.isSafeInteger(total))return null;}return total;
+        }
+        function actualizarTotalEdicionPedido(){
+            if(!edicionPedido)return;const total=totalEdicionPedido(edicionPedido.items),cobrado=centavosEdicion($l('editar-pedido-pagado').valueAsNumber);
+            for(const [i,td] of [...$l('editar-pedido-items').querySelectorAll('.editar-subtotal')].entries()){const n=totalEdicionPedido([edicionPedido.items[i]]);td.textContent=n===null?'—':'$'+(n/100).toFixed(2);}
+            $l('editar-pedido-total').textContent=total===null?'Revise productos, cantidades y precios.':'Total: $'+(total/100).toFixed(2)+(cobrado===null?' · Monto cobrado no definido':cobrado>total?' · El cobro supera el total.':' · '+(cobrado===total?'Pago completo':'Abono')+' · Saldo: $'+((total-cobrado)/100).toFixed(2));
+        }
+        function prepararEdicionPedido(e,campos){
+            const p=e.original, nuevo={...p};
+            if(campos.clienteId!==p.clienteId)nuevo.clienteId=campos.clienteId;
+            if(campos.sucursal!==(p.sucursal||'')){if(!SUCURSALES_LOCAL.includes(campos.sucursal))throw Error('Seleccione una sucursal válida.');nuevo.sucursal=campos.sucursal;}
+            if(campos.fecha!==e.fechaInicial){if(!campos.fecha||fechaRetiroHistorial({fechaEntrega:campos.fecha})!==campos.fecha)throw Error('Seleccione una fecha de pedido válida.');nuevo.fechaPedido=campos.fecha;}
+            if(campos.retiro!==e.retiroInicial){if(campos.retiro&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(campos.retiro)||campos.retiro&&fechaRetiroHistorial({fechaEntrega:campos.retiro})!==campos.retiro)throw Error('Seleccione una fecha y hora de retiro válidas.');nuevo.fechaEntrega=campos.retiro;}
+            const itemsCambiaron=JSON.stringify(e.items)!==JSON.stringify(p.items), pagoCambia=campos.forma!==e.formaInicial|| (campos.pagado.trim()===''?null:centavosEdicion(Number(campos.pagado)))!==(e.pagadoInicial===''?null:centavosEdicion(Number(e.pagadoInicial)));
+            const total=totalEdicionPedido(e.items);
+            if(campos.pagado.trim()!==''&&centavosEdicion(Number(campos.pagado))===null)throw Error('Ingrese un monto cobrado válido en centavos.');
+            if(itemsCambiaron){if(total===null)throw Error('Ingrese productos con cantidades enteras positivas y precios válidos.');nuevo.items=structuredClone(e.items);nuevo.total=total/100;}
+            if(pagoCambia||(itemsCambiaron&&nuevo.total!==p.total)){
+                const t=centavosEdicion(nuevo.total),c=campos.pagado.trim()===''?null:centavosEdicion(Number(campos.pagado));
+                if(!['Transferencia bancaria','Pagos de una'].includes(campos.forma))throw Error('Seleccione una forma de pago.');
+                if(p.comprobanteTransferencia&&campos.forma!=='Transferencia bancaria')throw Error('No puede cambiar la forma de pago de un pedido con comprobante.');
+                if(t===null||c===null||c>t||(c===0&&t>0))throw Error('El monto cobrado debe ser positivo y no superar el total (excepto pedidos de $0).');
+                Object.assign(nuevo,{formaPago:campos.forma,estadoPago:c===t?'Pagado':'Abono',abono:c===t?0:c/100,montoPagado:c/100,saldoPendiente:(t-c)/100});
+            }
+            return nuevo;
+        }
+        async function guardarEdicionPedido(){
+            const e=edicionPedido;if(!e||!puedeEditarPedido()||e.sesion!==versionSesion||$l('modal-editar-pedido').classList.contains('hidden'))return;
+            const clienteId=$l('editar-pedido-cliente').value;if(clienteId!==e.original.clienteId&&!db.clientes.some(c=>c.id===clienteId))return alert('Seleccione un cliente válido.');
+            let nuevo;try{nuevo=prepararEdicionPedido(e,{clienteId,sucursal:$l('editar-pedido-sucursal').value,fecha:$l('editar-pedido-fecha').value,retiro:$l('editar-pedido-retiro').value,forma:$l('editar-pedido-forma').value,pagado:$l('editar-pedido-pagado').value});}catch(error){return alert(error.message);}
+            if(JSON.stringify(nuevo)===JSON.stringify(e.original)){cerrarEdicionPedido();return;}
+            if(!confirm('¿Guardar cambios en '+nuevo.id+'?\nTotal: $'+nuevo.total.toFixed(2)+'\nMonto cobrado: '+(Number.isFinite(nuevo.montoPagado)?'$'+nuevo.montoPagado.toFixed(2):'Sin cambio')+'\nSaldo: '+(Number.isFinite(nuevo.saldoPendiente)?'$'+nuevo.saldoPendiente.toFixed(2):'Sin cambio')+'\nLos reportes reflejarán los datos corregidos.'))return;
+            guardandoNube=true;$l('nube-ocupada').classList.remove('hidden');let guardado=false;
+            try{const actualizado=await window.calidadCloud.editarPedidoAdmin(e.original,nuevo);db={...db,pedidos:db.pedidos.map(p=>p.id===actualizado.id?actualizado:p)};guardado=true;renderizarHistorial();calcularDashboard();renderEstadoPedidos();}
+            catch(error){console.error(error);if(error.transaccionIniciada)escrituraBloqueada=true;alert('No se confirmó la edición: '+error.message+'\nVuelva a ingresar y compruebe el pedido antes de intentar nuevamente.');}
+            finally{guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
+            if(guardado){cerrarEdicionPedido();alert('Pedido actualizado correctamente.');}
         }
 
         function eliminarPedido(id) {
@@ -3222,6 +3341,42 @@ async function guardarEmpleado(d){
  try{confirmada=await altaEmpleadoConReintento(f,fs,raiz,ref,k,dato,()=>servicios?.auth===auth&&auth.currentUser?.uid===u.uid&&baseEmpleado===a);}catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
  revision=confirmada;baseEmpleado=structuredClone(d);
 }
+// Edición administrativa de un solo pedido. No reempaquetar ni renumerar otros documentos.
+async function editarPedidoAdmin(original,nuevo){
+ const {f,fs,raiz,auth}=servicios||{};
+ exigir(auth?.currentUser?.uid===ADMIN&&revision!==null&&documentosActuales!==null,'Administrador no autenticado');
+ exigir(objeto(original)&&objeto(nuevo)&&original.id===nuevo.id,'Identificador de pedido inválido');
+ const permitidos=['clienteId','sucursal','fechaPedido','fechaEntrega','items','total','formaPago','estadoPago','abono','montoPagado','saldoPendiente'];
+ const cambios= [...new Set([...Object.keys(original),...Object.keys(nuevo)])].filter(k=>canon(original[k])!==canon(nuevo[k]));
+ exigir(cambios.every(k=>permitidos.includes(k)),'No se permite modificar la identidad, el despacho ni el comprobante');
+ const anterior=documentosActuales.find(d=>d.coleccion==='pedidos'&&d.id===idDoc(original.id));
+ exigir(anterior&&canon(anterior.contenido.dato)===canon(original),'El pedido cambió. Vuelva a ingresar.');
+ if(!cambios.length)return structuredClone(original);
+ revisarValor(nuevo);exigir(bytes({...anterior.contenido,dato:nuevo})<=MAX_DOC_BYTES,'Pedido demasiado grande');
+ if(Object.hasOwn(nuevo,'comprobanteTransferencia'))exigir(nuevo.formaPago==='Transferencia bancaria'&&comprobanteValido(nuevo.comprobanteTransferencia),'Comprobante incompatible');
+ if(cambios.includes('clienteId'))exigir(documentosActuales.some(d=>d.coleccion==='clientes'&&d.contenido.dato.id===nuevo.clienteId),'Cliente no disponible');
+ if(cambios.includes('sucursal'))exigir(['Los Shiris','La Pradera'].includes(nuevo.sucursal),'Sucursal inválida');
+ const cent=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&Number.isSafeInteger(Math.round(n*100))&&Math.abs(n*100-Math.round(n*100))<0.00001?Math.round(n*100):null;
+ if(cambios.includes('items')||cambios.includes('total')){
+  exigir(Array.isArray(nuevo.items)&&nuevo.items.length>0,'Pedido sin productos');let suma=0;
+  for(const i of nuevo.items){const c=cent(i.precio);exigir(typeof i.nombre==='string'&&c!==null&&Number.isSafeInteger(i.cantidad)&&i.cantidad>0,'Producto inválido');suma+=c*i.cantidad;}
+  exigir(Number.isSafeInteger(suma)&&suma===cent(nuevo.total),'Total incoherente');
+ }
+ if(cambios.some(k=>['total','formaPago','estadoPago','abono','montoPagado','saldoPendiente'].includes(k))){
+  const t=cent(nuevo.total),c=cent(nuevo.montoPagado),s=cent(nuevo.saldoPendiente),a=cent(nuevo.abono);
+  exigir(['Transferencia bancaria','Pagos de una'].includes(nuevo.formaPago)&&t!==null&&c!==null&&s!==null&&c+s===t&&((nuevo.estadoPago==='Pagado'&&s===0&&a===0)||(nuevo.estadoPago==='Abono'&&c>0&&s>0&&a===c)),'Importes de pago incoherentes');
+ }
+ const esperada=revision,ref=f.doc(raiz,'pedidos',anterior.id),contenido={...anterior.contenido,dato:structuredClone(nuevo)};
+ try{await f.runTransaction(fs,async t=>{
+  const meta=await t.get(raiz),actual=await t.get(ref);
+  exigir(auth.currentUser?.uid===ADMIN&&meta.exists()&&meta.data().tipo==='produccion_v1'&&meta.data().revision===esperada,'Datos modificados por otra sesión. Vuelva a ingresar.');
+  exigir(actual.exists()&&canon(actual.data())===canon(anterior.contenido),'Pedido modificado por otra sesión. Vuelva a ingresar.');
+  t.update(ref,{dato:contenido.dato});t.update(raiz,{revision:esperada+1});
+ });}catch(error){const e=new Error(error.message);e.transaccionIniciada=true;throw e;}
+ revision=esperada+1;documentosActuales=documentosActuales.map(d=>d===anterior?{...d,contenido}:d);
+ return structuredClone(contenido.dato);
+}
+
 // Actualizar exclusivamente el estado de un pedido, preservando su orden y demás campos.
 async function guardarEstadoDespacho(id,estado){
  const {f,fs,raiz,auth}=servicios||{};
@@ -3278,7 +3433,7 @@ async function crearCuentaEmpleado(correo,clave,existente=false){
  }
 }
 async function salir(){revision=null;documentosActuales=null;baseEmpleado=null;metaEmpleado=null;if(servicios)await servicios.b.signOut(servicios.auth);}
-window.calidadCloud={entrar,guardar,salir,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,leerMisPedidos,leerTicketPropio,leerDetallePedido,guardarComprobantePedido,escucharSucursal,guardarDespachoSucursal,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
+window.calidadCloud={entrar,guardar,salir,editarPedidoAdmin,leerRespaldo,crearCuentaEmpleado,guardarEstadoDespacho,actualizarDespachos,escucharPedidosAdmin,leerMisPedidos,leerTicketPropio,leerDetallePedido,guardarComprobantePedido,escucharSucursal,guardarDespachoSucursal,esAdmin:()=>servicios?.auth.currentUser?.uid===ADMIN,adminUid:ADMIN};
 })();
 
 </script>
