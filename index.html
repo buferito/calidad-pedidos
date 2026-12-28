@@ -1182,10 +1182,10 @@
         const adminLocal = () => ({usuario:'admin'});
         function puedeModulo(m) { return sesionAdministrador || !!(usuarioActual && listaUsuarios().some(u=>u.id===usuarioActual.id && u.activo && u.modulos.includes(m))); }
         function exigirModulo(m) { if(puedeModulo(m)) return true; alert('No tiene permiso para acceder a este módulo.'); return false; }
-        async function guardarCandidato(candidato) {
+        async function guardarCandidato(candidato, soloCatalogo=false) {
             if((!sesionAdministrador&&!usuarioActual)||guardandoNube||escrituraBloqueada){alert('Guardado no disponible. Si hubo un error, vuelva a ingresar y revise los datos del servidor.');return false;}
             guardandoNube=true;$l('nube-ocupada').classList.remove('hidden');
-            try {await window.calidadCloud.guardar(candidato); db=candidato;return true;}
+            try {await window.calidadCloud.guardar(candidato,soloCatalogo); db=candidato;return true;}
             catch(e){console.error(e);if(e.transaccionIniciada)escrituraBloqueada=true;alert('No se confirmó el guardado en Firestore: '+e.message+(escrituraBloqueada?'\nVuelva a ingresar y verifique el estado antes de repetir la operación.':'\nLos datos no se enviaron.'));return false;}
             finally{guardandoNube=false;$l('nube-ocupada').classList.add('hidden');}
         }
@@ -1576,7 +1576,7 @@
             if (clave === 'todas' || categoriasProducto().some(cat => nombreNormal(cat.normalize('NFC').replace(/\s+/g, ' ')) === clave)) {
                 alert('La categoría ya existe o el nombre está reservado.'); return;
             }
-            if (!await guardarCandidato({...db, categoriasGestionadas: true, categorias: [...categoriasProducto(), nombre]})) return;
+            if (!await guardarCandidato({...db, categoriasGestionadas: true, categorias: [...categoriasProducto(), nombre]},true)) return;
             campo.value = '';
             renderizarCategoriasProducto(nombre);
             renderizarFiltrosCategoria();
@@ -1634,7 +1634,7 @@
                 if (nombre === categoria) { cerrarGestion(); return; }
                 const categorias = categoriasProducto().map(c => c === categoria ? nombre : c);
                 const productos = db.productos.map(p => p.categoria === categoria ? {...p, categoria:nombre} : p);
-                if (!await guardarCandidato({...db,categoriasGestionadas:true,categorias,productos})) return;
+                if (!await guardarCandidato({...db,categoriasGestionadas:true,categorias,productos},true)) return;
                 cerrarGestion(); actualizarCatalogoCategorias(categoria,nombre);
             };
             $l('categoria-confirmar-edicion').onclick = guardar;
@@ -1655,7 +1655,7 @@
                 const categorias = categoriasProducto().filter(c => c !== categoria);
                 if (tieneProductos && !categorias.includes(destino)) return alert('Seleccione otra categoría válida para trasladar los productos.');
                 const productos = db.productos.map(p => p.categoria === categoria ? {...p,categoria:destino} : p);
-                if (!await guardarCandidato({...db,categoriasGestionadas:true,categorias,productos})) return;
+                if (!await guardarCandidato({...db,categoriasGestionadas:true,categorias,productos},true)) return;
                 cerrarGestion(); actualizarCatalogoCategorias(categoria,destino);
             };
         }
@@ -2821,7 +2821,7 @@
                 if (!imagenProductoValida(imagen)) throw Error('La imagen procesada no es válida.');
                 if (!confirm('¿Guardar la imagen de '+producto.nombre+'? No se modificará el precio ni la categoría.')) return;
                 const productos = db.productos.map(p => p.id === destino.id ? {...p, imagenProducto:imagen} : p);
-                if (!await guardarCandidato({...db, productos})) return;
+                if (!await guardarCandidato({...db, productos},true)) return;
                 renderizarTablaProductos(); renderizarGridProductos();
                 if ($l('prod-id').value === destino.id && !$l('prod-imagen').files.length) actualizarVistaImagenProducto();
                 alert('Imagen guardada en Firestore: '+producto.nombre);
@@ -2850,7 +2850,7 @@
                 const datos={...anterior,categoria:cat,nombre:nom,precio:pre};
                 if(imagenProductoValida(imagen))datos.imagenProducto=imagen;else delete datos.imagenProducto;
                 const productos=id?db.productos.map(p=>p.id===id?datos:p):[...db.productos,{...datos,id:idNubeNumerico(db.productos)}];
-                if(!await guardarCandidato({...db,productos,categoriasGestionadas:true,categorias:categoriasProducto()}))return;
+                if(!await guardarCandidato({...db,productos,categoriasGestionadas:true,categorias:categoriasProducto()},true))return;
 
         renderizarTodo(); limpiarFormularioProducto();
             } catch (error) { console.error(error); alert('No se pudo guardar el producto: '+(error?.name || 'Error')+' — '+error.message+'. Los datos anteriores se conservaron si falló la escritura.'); }
@@ -2884,7 +2884,7 @@
             if (!producto) return;
             if(confirm("¿Eliminar producto " + producto.nombre + "? Los pedidos registrados no se modificarán.")) {
                 const productos = db.productos.filter(p => p.id !== id);
-                if (!await guardarCandidato({...db,productos,categoriasGestionadas:true,categorias:categoriasProducto()})) return;
+                if (!await guardarCandidato({...db,productos,categoriasGestionadas:true,categorias:categoriasProducto()},true)) return;
                 if ($l('prod-id').value === id) limpiarFormularioProducto();
                 renderizarTodo();
             }
@@ -3261,6 +3261,36 @@ function escucharPedidosAdmin(puedeAplicar,aplicar,estado){
  conectar();
  return ()=>{activo=false;if(cancelar)cancelar();if(timer!==null)clearTimeout(timer);if(reconexion!==null)clearTimeout(reconexion);};
 }
+// Guardados del catálogo: conservar los documentos y el orden reales del servidor.
+function empaquetarCatalogo(d,antes){
+ const previo=reconstruir(antes);
+ const ajenos=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!['productos','categorias','categoriasGestionadas'].includes(k)));
+ exigir(canon(ajenos(d))===canon(ajenos(previo)),'El guardado del catálogo no puede modificar otros datos.');
+ const preparados=empaquetar(d);
+ const anteriores=antes.filter(x=>x.coleccion==='productos');
+ const porId=new Map(anteriores.map(x=>[x.id,x]));
+ let orden=Math.max(-1,...anteriores.map(x=>x.contenido.orden));
+ exigir(Number.isSafeInteger(orden),'Orden de productos inválido');
+ const productos=preparados.filter(x=>x.coleccion==='productos').map(x=>{
+  const anterior=porId.get(x.id);
+  if(anterior)return canon(anterior.contenido.dato)===canon(x.contenido.dato)?anterior:{...anterior,contenido:{...anterior.contenido,dato:x.contenido.dato}};
+  exigir(Number.isSafeInteger(orden+1),'Orden de productos inválido');
+  return {...x,contenido:{...x.contenido,orden:++orden}};
+ });
+ // Un alta, edición o eliminación no debe renumerar los productos existentes.
+ const categorias=preparados.filter(x=>x.coleccion==='categorias');
+ const cambioCategorias=canon(categorias.map(x=>x.contenido.dato.nombre))!==canon(previo.categorias);
+ const ds=antes.filter(x=>x.coleccion!=='productos'&&(!cambioCategorias||x.coleccion!=='categorias')).map(x=>{
+  if(!cambioCategorias||x.coleccion!=='configuracion')return x;
+  const contenido={...x.contenido,dato:{...x.contenido.dato,categorias:d.categorias,categoriasGestionadas:d.categoriasGestionadas}};
+  revisarValor(contenido.dato);exigir(bytes(contenido)<=MAX_DOC_BYTES,'Configuración demasiado grande');
+  return {...x,contenido};
+ });
+ ds.push(...productos);
+ if(cambioCategorias)ds.push(...categorias);
+ exigir(ds.length<=MAX_DOCS,'El catálogo supera el límite de documentos permitido.');
+ return ds;
+}
 async function persistir(ds,esperada){
  const {f,fs,raiz,auth}=servicios;exigir(auth.currentUser?.uid===ADMIN,'Administrador no autenticado');
  const cambios=cambiosEntre(documentosActuales||[],ds);
@@ -3546,7 +3576,19 @@ async function actualizarDespachos(){
  exigir(servicios?.auth.currentUser?.uid===ADMIN,'Administrador no autenticado');
  const datos=await leerServidor();exigir(datos,'Producción no disponible');return datos;
 }
-async function guardar(d){if(servicios?.auth.currentUser?.uid!==ADMIN)return guardarEmpleado(d);exigir(revision!==null&&documentosActuales!==null,'No existe una sesión de datos válida');await persistir(empaquetar(d),revision);}
+async function guardar(d,soloCatalogo=false){
+ if(servicios?.auth.currentUser?.uid!==ADMIN){exigir(!soloCatalogo,'Administrador no autenticado');return guardarEmpleado(d);}
+ exigir(revision!==null&&documentosActuales!==null,'No existe una sesión de datos válida');
+ if(soloCatalogo){await persistir(empaquetarCatalogo(d,documentosActuales),revision);return;}
+ const ds=empaquetar(d);
+ // Las operaciones ajenas al catálogo no deben renumerar productos que no cambiaron.
+ const actuales=documentosActuales.filter(x=>x.coleccion==='productos').sort((a,b)=>a.contenido.orden-b.contenido.orden);
+ if(canon(actuales.map(x=>x.contenido.dato))===canon(d.productos)){
+  const porId=new Map(actuales.map(x=>[x.id,x]));
+  for(let i=0;i<ds.length;i++)if(ds[i].coleccion==='productos')ds[i]=porId.get(ds[i].id);
+ }
+ await persistir(ds,revision);
+}
 // Authentication secundaria en memoria: no sustituye la sesión principal.
 async function crearCuentaEmpleado(correo,clave,existente=false){
  const {a,b,auth}=await iniciar();exigir(auth.currentUser?.uid===ADMIN,'Administrador no autenticado');
